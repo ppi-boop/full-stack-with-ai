@@ -797,3 +797,84 @@ The early-return guard matters: without it the effect runs on first load (e.g. `
 * Cursor pagination; syncing the search box text when the back button changes the URL.
 
 ---
+
+# Topic 9: Deployment & Troubleshooting (quick)
+
+### 1. Real-Time Example: the day the admin dashboard goes live
+```text
+ YOUR LAPTOP                             GITHUB                VERCEL (hosting)
+ 1. git push  ─────────────────────▶  2. Code arrives  ───▶  3. Vercel runs: npm install, next build
+                                                              4. If the build passes, you get a live URL
+ 5. Open it: test login, orders, images
+```
+`.env.local` is **not** in git (Topic 7), so the host has none of your secrets. Add them in the host's dashboard (Vercel project settings, Environment Variables). Most "works on my laptop, not live" bugs start here.
+
+### 2. Ways to Deploy (per the docs)
+| Way | When |
+|---|---|
+| Platform such as **Vercel** | Easiest way to go live while learning (free tier) |
+| **Node.js server** (`next build` then `next start`) | When you run your own server |
+| **Docker container** | Phase 15 |
+| **Static export** | Limited: no proxy, no Server Functions |
+
+### 3. "Works on my laptop, not live"
+| Cause | What happens | Fix |
+|---|---|---|
+| Env var not set on the host | DB connection fails, page errors | Add the env vars in the host dashboard |
+| `NEXT_PUBLIC_API_URL=http://localhost:3001` | The value is baked in at build time (Topic 7); the live site looks for `localhost` | Put the right URL and **redeploy** |
+| `next dev` vs `next build` differences | Works in dev, errors in build (e.g. uncached data outside Suspense, Topic 3) | Run `npm run build` then `npm start` locally before deploying |
+| Remote image domain not in `remotePatterns` | Image does not load (Topic 7) | Add the domain in `next.config.ts` |
+| File name case differs from the import (my own tip, not from the roadmap) | Works on macOS, fails on a Linux server | Keep the import and file name identical |
+
+### 4. Production Checklist
+1. Env vars set on the host. 2. In CI run `lint`, `typecheck` and `build` as separate steps (Next.js 16 `next build` no longer lints). 3. `remotePatterns` set. 4. Error monitoring added. 5. Bundle size checked.
+```json
+"scripts": { "dev": "next dev", "build": "next build", "start": "next start",
+             "lint": "eslint .", "typecheck": "tsc --noEmit" }
+```
+
+### 5. A Page Is Slow: Do This, In This Order
+Analogy: a doctor runs tests before giving medicine.
+1. **Measure:** Lighthouse and Web Vitals (LCP, INP, CLS).
+2. **Find waterfalls:** sequential `await`s (Topic 3), layouts blocking on slow data (Topic 1).
+3. **Check Client Components:** what became `"use client"`, and how much JS is shipped (Topic 2). Next.js 16 removed "First Load JS" from the build output (it was inaccurate for RSC apps); use Lighthouse or the bundle analyzer. The build output still lists each route and whether it is static or dynamic (the legend is printed under it).
+4. **Add `<Suspense>`** so the shell is not blocked.
+5. **Cache expensive reads** with `use cache`.
+6. **Fix images and fonts.**
+7. **Only then** micro-optimize.
+The dev overlay with Cache Components also reports "blocking route" insights.
+
+### 6. Common Mistakes
+| Mistake | Why it fails |
+|---|---|
+| Forgetting env vars on the host | Live site has no DB or secrets |
+| Testing only with `next dev` | Dev can pass what build rejects |
+| "Cache everything" without measuring | Real cause stays hidden; caches the wrong things |
+| Relying on `next build` to lint | Not in Next.js 16 |
+| No error monitoring | Users hit errors and you never know |
+
+### 7. Practice Checks (passed)
+* **X1** (works locally, fails on Vercel): checked "are the env vars set on Vercel, and are their values correct". Correct and the most likely cause. Both checks were about env vars; the missing second step is **reading the Vercel build/runtime logs first**: read the real error before guessing. Remember `NEXT_PUBLIC_` values are baked in at build, so a fix needs a redeploy.
+* **X2** (slow dashboard): Lighthouse (measure first), check Client Components, add Suspense, use `use cache` correctly. Order is right. **Skipped step 2, finding waterfalls (sequential awaits)**, the most common cause of a slow dashboard and the same lesson as Topic 3 R2. Reasons (why measure first) were not written.
+
+### 8. Quick Reference: Old Tutorials vs Next.js 16.x (roadmap docs check, 2026-10-09)
+| Topic | Older behavior (tutorials) | Current (16.x docs) |
+|---|---|---|
+| Bundler | webpack default, `--turbopack` flag | Turbopack default for dev and build |
+| `params`, `searchParams`, `cookies()`, `headers()` | Sync access allowed with warning (15) | Async only; sync removed |
+| Middleware | `middleware.ts`, Edge runtime | `proxy.ts`, Node.js runtime |
+| `fetch` caching | Cached by default (13/14), then uncached (15) | Uncached; opt in with `use cache` |
+| PPR | `experimental.ppr` | Part of Cache Components (`cacheComponents: true`) |
+| `revalidateTag('x')` | One argument | Needs a cacheLife profile: `revalidateTag('x', 'max')` |
+| Read-your-writes | Awkward | `updateTag()` in Server Actions |
+| Linting | `next lint`, run by build | Removed; run ESLint or Biome yourself |
+| Image defaults | cache TTL 60 s, any quality | TTL 4 h, `qualities` `[75]`, stricter local/remote rules |
+| Parallel routes | `default.js` optional | `default.js` required |
+
+> Newer 16.x items (`ensureStatic`, partial prefetching, `instant` route config) are still maturing. Learn the core model first and verify details in the docs before relying on them.
+
+### 9. Optional / Later (not needed now)
+* Docker, AWS, self-hosting (Phase 15).
+* The newer 16.x features above, when a real need appears.
+
+---
