@@ -680,3 +680,120 @@ images: { remotePatterns: [{ protocol: "https", hostname: "cdn.myshop.com" }] }
 * Sitemap, `robots.txt`, `opengraph-image`, `next/font`, Next.js 16 image default changes (`minimumCacheTTL`, `qualities`, `localPatterns`).
 
 ---
+
+# Topic 8: URL State: Pagination, Search & Filters with Query Params
+
+**Three things to remember:** (1) keep filter, search and page number **in the URL**; (2) the **server reads** the URL; (3) the **client (search box) writes** the URL.
+
+### 1. Real-Time Example: `/orders` in the admin dashboard
+```text
+ ADMIN (browser)                                      SERVER (Next.js)
+ 1. Types "a", "l", "i" in the search box
+ 2. 300 ms without a key press (debounce)
+ 3. SearchBox changes the URL:
+    /orders?page=2&q=pen  ->  /orders?q=ali&page=1
+ 4. URL changed, so Next.js re-renders the page ──▶ 5. OrdersList reads searchParams: q="ali", page=1
+                                                    6. Fetches only the "ali" orders
+ 8. Filtered table appears  ◀─────────────────────  7. New table is streamed back
+```
+If the admin sends this URL to a colleague, the colleague sees the same filtered table. Refresh keeps it; the back button returns to the previous search.
+
+| With filter in `useState` | Result |
+|---|---|
+| Page refresh | Filter is gone (state lives in browser memory and resets to its initial value) |
+| Share the link | The colleague does not see the filter |
+| Back button | Previous search does not come back |
+| Server rendering the filtered table | Impossible: the server does not know the filter |
+
+Analogy: the order slip on the table (URL) vs the waiter remembering it (`useState`).
+
+### 2. The Essentials
+1. URL = state: `/orders?page=2&q=ali&status=paid`.
+2. **Server reads the URL:** `searchParams` is a **Promise** in Next.js 16, so `await` it. It is runtime data, so the part that reads it goes inside `<Suspense>` (Topic 3).
+3. **Never trust URL values.** Parse with Zod (coerce numbers, defaults, allowed values only). Never pass raw values into SQL or an API. Whitelist sort fields.
+4. **Client writes the URL:** `useSearchParams`, `usePathname`, `useRouter`. **Debounce** the input (the `useDebounce` hook from Phase 4 Topic 9, about 300 ms) and use `router.replace` so each letter doesn't fill the back history.
+5. When a filter changes, **reset `page` to 1** (page 5 of the old filter may not exist for the new one).
+6. **Offset pagination** (`page`, `limit`) is fine for admin tables; cursor pagination is for very large or fast-changing data (Phases 7 and 17).
+7. Wrap a Client Component that uses `useSearchParams` in `<Suspense>`.
+8. Pagination links must keep the other params (`q`, `status`).
+
+### 3. Code Example
+```tsx
+// app/orders/page.tsx  (Server)
+import { Suspense } from "react";
+import { z } from "zod";
+
+const Params = z.object({
+  page: z.coerce.number().int().min(1).catch(1),
+  q: z.string().trim().max(50).catch(""),
+  status: z.enum(["paid", "pending"]).optional().catch(undefined),
+});
+
+type SP = Promise<{ [key: string]: string | string[] | undefined }>;
+
+export default function OrdersPage({ searchParams }: { searchParams: SP }) {
+  return (
+    <>
+      <h1>Orders</h1>
+      <Suspense fallback={null}><SearchBox /></Suspense>
+      <Suspense fallback={<p>Loading orders...</p>}>
+        <OrdersList searchParams={searchParams} />
+      </Suspense>
+    </>
+  );
+}
+
+async function OrdersList({ searchParams }: { searchParams: SP }) {
+  const { page, q, status } = Params.parse(await searchParams);   // await + validate
+  const orders = await getOrders({ page, q, status });
+  return <OrdersTable orders={orders} page={page} />;
+}
+```
+```tsx
+// app/orders/SearchBox.tsx  (Client)
+"use client";
+import { useEffect, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+
+export function SearchBox() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const [text, setText] = useState(searchParams.get("q") ?? "");
+  const debounced = useDebounce(text, 300);
+
+  useEffect(() => {
+    if (debounced === (searchParams.get("q") ?? "")) return;   // nothing changed: don't touch the URL
+    const params = new URLSearchParams(searchParams.toString());
+    if (debounced) params.set("q", debounced); else params.delete("q");
+    params.set("page", "1");                                   // filter changed: back to page 1
+    router.replace(`${pathname}?${params.toString()}`);
+  }, [debounced, searchParams, pathname, router]);
+
+  return <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Search orders" />;
+}
+```
+The early-return guard matters: without it the effect runs on first load (e.g. `?page=3&q=ali`) and resets the page to 1.
+
+### 4. Common Mistakes
+| Mistake | Why it fails |
+|---|---|
+| Filter in `useState` | Refresh, sharing and back button all break |
+| `searchParams` without `await` | Error in Next.js 16 |
+| Raw URL values into the DB/API | Crash or injection; validate with Zod |
+| `router.push` on every keystroke | Back history fills up, too many requests |
+| Not resetting `page` on a filter change | Page 5 of a new filter shows 0 results |
+| `useSearchParams` without Suspense | Build/rendering problem |
+| Pagination links dropping `q` and `status` | Filter disappears on page change |
+| Sort field taken straight from the URL | Injection; whitelist it |
+
+### 5. Practice Checks (passed)
+* **W1** (`?page=3&q=ali`, user types "pen"): URL changes, `page` goes to 1, `q=pen`. Correct. The reason was missing: the old page 3 may not exist in the new results.
+* **W2** (`useState("paid")` filter, link sent to a colleague): (a) the colleague won't see the admin's filtered view = correct (they would see the default). **(b) Wrong:** he said refresh brings back the same filtered page. With `useState` the filter is lost on refresh (memory resets to the initial value); it only survives when it is in the URL. (c) Fix = put the filter in the URL params = correct.
+* If (b) is confusing, remember Phase 4: state lives in browser memory and reloading the page wipes it.
+
+### 6. Optional / Later (not needed now)
+* Wrap `router.replace` in `startTransition` (`useTransition`) so the old table stays visible, dimmed, while new data loads.
+* Cursor pagination; syncing the search box text when the back button changes the URL.
+
+---
