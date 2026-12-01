@@ -878,3 +878,117 @@ The dev overlay with Cache Components also reports "blocking route" insights.
 * The newer 16.x features above, when a real need appears.
 
 ---
+
+# Topic 10: Vercel AI SDK & Streaming UI
+
+> **Source caveat:** the roadmap's own snippet for this topic (`parts/p02_phases4-5_project1.md`) uses the **older API** (`toDataStreamResponse`, `handleSubmit`, `isLoading`, `message.content`). The code below comes from the current official docs (ai-sdk.dev: chatbot page, Next.js quickstart, `useChat` reference), read on 2026-12-01 through a fetch. I did not run it. The docs pages did not state the SDK version, so **match the last line of `route.ts` against the quickstart after installing**.
+
+### 1. Real-Time Example: "When will my order arrive?" chat in the dashboard
+* **Without streaming:** a 10-second blank spinner, then the full answer at once.
+* **With streaming:** the first words show in about 1 second and the rest flows in word by word, like ChatGPT.
+```text
+ USER (browser)                          YOUR SERVER                           MODEL (Claude)
+ 1. Types a question, clicks Send  ──▶ 2. app/api/chat/route.ts  ──────────▶ 3. Starts generating
+                                          (API key lives here)
+ 5. Words appear as they arrive   ◀── 4. Forwards each chunk   ◀──────────── (piece by piece)
+ 6. User clicks Stop: the browser aborts the request
+```
+* Analogy: cricket commentary (ball by ball) vs the scorecard (only after the match).
+* The browser never calls the model directly. The `route.ts` in between keeps the **API key on the server** (Topic 7: never `NEXT_PUBLIC_`) and is where auth goes (Topics 5 and 6).
+
+### 2. The Two Files
+```ts
+// app/api/chat/route.ts  (Server)
+import { streamText, convertToModelMessages, createUIMessageStreamResponse, toUIMessageStream, type UIMessage } from "ai";
+
+export const maxDuration = 30;                         // stream may run up to 30 seconds
+
+export async function POST(req: Request) {
+  // Add the auth check here (Topic 6): this is a public endpoint and every call costs money
+  const { messages }: { messages: UIMessage[] } = await req.json();
+
+  const result = streamText({
+    model: "anthropic/claude-sonnet-5.5",              // AI Gateway model id string (the docs' example)
+    messages: await convertToModelMessages(messages),  // UI messages -> the format the model expects
+  });
+
+  return createUIMessageStreamResponse({ stream: toUIMessageStream({ stream: result.stream }) });
+}
+```
+```tsx
+// app/chat/page.tsx  (Client)
+"use client";
+import { useState } from "react";
+import { useChat } from "@ai-sdk/react";
+
+export default function ChatPage() {
+  const [input, setInput] = useState("");                    // input state is now yours
+  const { messages, sendMessage, status, stop, error } = useChat();   // default api: /api/chat
+  const busy = status === "submitted" || status === "streaming";
+
+  return (
+    <div>
+      {messages.map((m) => (
+        <div key={m.id}>
+          <b>{m.role}: </b>
+          {m.parts.map((part, i) => part.type === "text" ? <span key={i}>{part.text}</span> : null)}
+        </div>
+      ))}
+      {error && <p>Something went wrong. Please try again.</p>}
+      <form onSubmit={(e) => { e.preventDefault(); if (!input.trim()) return; sendMessage({ text: input }); setInput(""); }}>
+        <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask..." />
+        <button type="submit" disabled={busy}>Send</button>
+        {busy && <button type="button" onClick={() => stop()}>Stop</button>}
+      </form>
+    </div>
+  );
+}
+```
+Env: `AI_GATEWAY_API_KEY=...` in `.env.local` (per the docs). Install: the docs use `pnpm add ai @ai-sdk/react zod` and say Node 22+. The docs only showed the gateway and an OpenAI example, not `@ai-sdk/anthropic` (the roadmap snippet used that provider package).
+
+### 3. Old vs New
+| Old (tutorials, roadmap snippet) | Now (current docs) |
+|---|---|
+| `useChat` returned `input`, `handleInputChange`, `handleSubmit` | The hook no longer manages input; keep it in `useState` and call `sendMessage({ text })` |
+| `isLoading` | `status`: `'submitted'`, `'streaming'`, `'ready'`, `'error'` |
+| `message.content` | `message.parts` (text, tool calls, ...); render by part type |
+| `result.toDataStreamResponse()` | UI-message-stream response helper (see the route file above) |
+| Passing `messages` straight to the model | `convertToModelMessages(messages)` |
+
+### 4. The Essentials
+1. **Why stream:** a full LLM answer can take 10 seconds; streaming shows the first words in about 1 second.
+2. **Pattern:** a Route Handler (Topic 5) with `streamText` on the server, `useChat` on the client.
+3. **API key on the server only**, in `.env.local`, never `NEXT_PUBLIC_`.
+4. **`stop()`** aborts the request through the browser's `AbortController` (Phase 1 Topic 16). Per the roadmap this stops the model stream and saves token cost; how much it saves depends on the abort reaching the server, so read the docs' abort section before relying on it.
+5. **Errors:** `error` is exposed and `regenerate()` makes a Retry button. The server masks the real error by default ("An error occurred."), as in Topic 7.
+6. **The Route Handler is a public endpoint and every call costs money:** add auth, and later rate limiting (my addition, from Topic 5's "treat every handler as a public API"; Phase 14 covers it).
+7. **Do not hand-parse the stream** with `fetch` and `ReadableStreamDefaultReader` (the roadmap's common mistake).
+8. **Tools / generative UI:** a tool call arrives as its own message part (for example `tool-weather`) that you can render as a component. The docs quickstart only renders it as JSON.
+
+### 5. Common Mistakes
+| Mistake | Why it fails |
+|---|---|
+| Calling the model API straight from the browser | API key leaks |
+| No auth on the chat Route Handler | Anyone can run the model on your bill |
+| Copying `handleSubmit` / `isLoading` / `content` from older tutorials | Not in the current SDK |
+| Hand-parsing the stream | More code, more bugs |
+| No Stop button | The user cannot cancel and tokens keep being spent |
+
+### 6. Interview Answers
+* **Plain-text streaming vs structured UI streaming?** Plain text sends only words. Structured streams send `parts` (text, tool calls, ...), so each can render as its own component.
+* **How does `AbortController` protect billing?** When the user clicks Stop or leaves, the request is cancelled, so the model stops generating and the remaining tokens are not billed (provided the abort reaches the server).
+
+### 7. Practice Checks (passed)
+* **Y1** (why a server between browser and model): the API key must not be stolen, and someone else could use it and run up the cost. Correct (key leak plus abuse). Extra: the server is also where auth, rate limits and validation go.
+* **Y2** (Stop pressed mid-answer): the stream stops and no extra tokens are used, so money is saved. Correct. Missing the mechanism: `stop()` aborts the request through `AbortController`.
+
+### 8. Optional / Later (not needed now)
+* Tools and generative UI components in the message list; `regenerate()`; message metadata.
+* Abort handling on the server, rate limiting (Phase 14), choosing a provider package vs the AI Gateway.
+* Phase 10 onward covers the AI foundations behind this.
+
+---
+
+# Phase 5 Topics Complete (10/10)
+
+Topics 1-10 are done. **Project 1 (Admin Dashboard)** is next: it is where the weak spots flagged in `PROGRESS_TRACKER.md` get practised (stale closures, new-reference bugs, route-group URLs, real auth checks next to the data, IDOR/ownership checks, writing reasons with answers).
