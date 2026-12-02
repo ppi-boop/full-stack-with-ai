@@ -9,7 +9,8 @@
 - Write only what the current task needs. No unused abstractions.
 
 ## Standing rules
-The files in `.claude/rules/` apply to every task: `web-ui.md`, `security.md`, `data-and-testing.md`.
+The rules live in `.claude/rules/`, one folder per technology: `security/`, `data/`, `testing/`, `web/`, `typescript/`, `react/`, `nextjs/`.
+`security/`, `data/` and `testing/` always apply. The others apply when you read or edit a matching file (see the `paths:` lines at the top of each file).
 Before calling a feature done, go through `SECURITY_CHECKLIST.md`.
 
 @SECURITY_CHECKLIST.md

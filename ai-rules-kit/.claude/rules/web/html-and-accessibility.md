@@ -1,4 +1,9 @@
-# Web UI and accessibility rules
+---
+paths:
+  - "**/*.{tsx,jsx,html,css}"
+---
+
+# HTML and accessibility
 
 These come from web standards and accessibility guidelines, so they do not expire with a framework version.
 
@@ -9,5 +14,3 @@ These come from web standards and accessibility guidelines, so they do not expir
 - Prefer native elements (`<dialog>`, `<button>`, `<a>`) over custom ones. Links navigate; buttons act.
 - Every image has `alt`.
 - Respect `prefers-reduced-motion` (stop non-essential animation).
-- State that must survive a refresh or be shared (page, search, filters) lives in the URL, not in component state.
-- When a filter changes, reset the page number to 1.
