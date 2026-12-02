@@ -79,3 +79,56 @@ Verified by running: typecheck, lint, 12 tests, production build (6 static route
 * **Doubts asked:** "what does the Suspense snippet do" (explained with the build-time timeline and the printed-menu/today's-special analogy); "why a `ref` for the dialog instead of `useState`" (explained, see the dialog bullet).
 
 ---
+
+# M1b: UI Primitives
+
+Commits `1779e37` (components) and `ed81d20` (`/dev/ui` preview) in the opsboard repo. Built: `Button`, `Input`, `Select`, `Badge`, `Skeleton`, `Table` (+ `Th`, `Td`), `Pagination` in `components/ui/`.
+
+### 1. Real-Time Example: where they will be used
+```text
+ [Search orders........] [All statuses v]        Input, Select          (M4)
+ +--------+----------+-----------+--------+
+ | Number | Customer | Status    | Total  |        Table, Th, Td, Badge
+ +--------+----------+-----------+--------+
+ [Previous]      Page 2 of 5       [Next]         Pagination (URL state, Topic 8)
+ While loading: grey bars                         Skeleton
+ Save / Delete                                    Button (primary / danger)
+```
+
+### 2. Concepts
+1. **`Button` defaults to `type="button"`.** In an HTML form a `<button>` with no type is a submit button. Demo (jsdom): a typeless "Show password" button submitted the form; `type="button"` did not. Real submit buttons write `type="submit"`.
+2. **Variants and sizes are lookup objects** (`variants[variant]`), not nested ternaries.
+3. **`buttonClasses()`** lets a `<Link>` look like a button (Pagination uses it).
+4. **React 19: no `forwardRef`**; `ref` is a normal prop. `ComponentProps<"button">` brings every native prop.
+5. **`className` override** works through `cn()` (tailwind-merge): `px-8` beats `px-4` (tested).
+6. **`aria-invalid` drives the red border**, and tells screen readers the field is wrong.
+7. **`Badge` has text, not only colour.** Colour is a hint, never the only signal.
+8. **`Skeleton` is `aria-hidden`** and stops pulsing under `prefers-reduced-motion`.
+9. **`Table` scrolls inside its own box.** The wrapper has `role="region"`, `aria-label` and `tabIndex={0}`; `Th` has `scope="col"`. Keyboard-only users can only reach the hidden right-hand columns if the box is focusable.
+10. **`Pagination` uses links, not buttons** (Topic 8): the page lives in the URL, so refresh, back and sharing work, it works without JavaScript, and "open in new tab" works. `buildHref` keeps the other params. At the first or last page it shows a disabled label, not a dead link.
+* **Not built on purpose:** `Dialog` and a `Field` (label + error) component. They arrive with M3 and M6 when they are first used.
+
+### 3. `/dev/ui` preview page
+The components were not on any page, so nothing showed in the browser. `app/(app)/dev/ui/page.tsx` shows every primitive (like a tiny Storybook). It calls `notFound()` when `NODE_ENV === "production"`. Tested: production build serves it as 404 (and `/orders` as 200); dev serves it as 200.
+
+### 4. Verified vs not verified
+Verified by running: typecheck, lint, 21 tests (9 new), production build, `npm audit` (0 vulnerabilities), and a real browser at 360px (table scrolls in its box, invalid border, badges, pagination). Gotcha found: deleting a route after the dev server ran left stale types in `.next/dev/types` and `typecheck` failed; deleting `.next` fixed it (a cache problem, not a code bug). Not verified: dark mode, keyboard-scrolling the table (only attributes were checked), contrast ratios with a tool.
+
+### 5. Review Gate (passed, with weak spots)
+* **J1** (why default `type="button"`): first answer "I don't understand what 'without type' means"; after the demo the second answer ("a button is for hide/show/calculate tasks") described what such buttons do but **did not state the reason in his own words** (a typeless button submits its form). **Recheck in M3**: the login form will have a show-password button.
+* **J2** (why `<Link>` and not `<button onClick>` in Pagination): "don't know". Explained (URL state: refresh, back, share, no-JS). **Not re-asked; recheck in M4** when pagination is wired to the orders table.
+* **J3** (remove `tabIndex={0}` from the Table wrapper): first answer "for scrolling" (partial); second answer correct: keyboard-only users cannot scroll the table.
+* **Doubts asked:** "where do the buttons show in the UI?" (they were on no page; fixed with `/dev/ui`); "can we keep our rules in a file for every future project?" (yes: `CLAUDE.md`, `.claude/rules/`, imports, user-level files; see the next section).
+
+---
+
+# Rules file for future projects (`CLAUDE.md`)
+
+* **Idea (the user's):** keep the rules and security lessons in a file that every future project includes, so whoever writes the code follows them.
+* **How Claude Code supports it** (from a docs-reading agent; not read by me directly): `CLAUDE.md` in the project root; `.claude/rules/*.md` for several files (optionally scoped with `paths:` frontmatter); `@file` imports inside `CLAUDE.md`; user-level `~/.claude/CLAUDE.md` and `~/.claude/rules/` for all projects; plugins for sharing. If a `CLAUDE.md` exists, `AGENTS.md` is only read when imported with `@AGENTS.md`. The docs suggest keeping `CLAUDE.md` under about 200 lines.
+* **Honest limit:** `CLAUDE.md` is context, not enforcement. Real enforcement comes from tests, lint, CI and hooks. The rules file reminds the AI; it cannot force it.
+* **The user's refinement:** put only rules that do not expire (HTML standards, accessibility, security principles) in the file. Version-specific API details are not copied in; the file points to the installed version's docs and says the docs win.
+* **Done:** `CLAUDE.md` v1 in the opsboard repo (imports `AGENTS.md` and `SECURITY_CHECKLIST.md`; sections: how to work, HTML and accessibility, security, data, tests, things that change).
+* **Later:** after M3, split into `.claude/rules/` files; after Project 1, move the reusable part to `~/.claude/rules/` or a shared repo/plugin; add Node/Express (Phase 6) and Python/FastAPI (Phase 9) rules then. An optional dated `version-notes.md` for version-specific traps was offered but not created.
+
+---
