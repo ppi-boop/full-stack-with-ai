@@ -41,3 +41,41 @@ Verified by running: typecheck, lint, 5 unit tests, `npm audit` (0 vulnerabiliti
 * **G3** (why integer cents): first answer "saves memory" was wrong (JS numbers are all 64-bit floats). Correct: exact arithmetic and a loud error on a rupees/cents mix-up. Second answer: exact, correct calculations.
 
 ---
+
+# M1a: App Shell (sidebar, header, mobile menu)
+
+Commit `afac7df` in the opsboard repo.
+
+### 1. Real-Time Example
+```text
+ DESKTOP (1280px)                                MOBILE (360px)
+ +----------+-------------------------+         +------------------------------+
+ | OpsBoard | (header, empty)         |         | [Menu] OpsBoard              |
+ | Dashboard|-------------------------|         |------------------------------|
+ |[Orders]  | Orders                  |         | Orders                       |
+ | Customers| (page content)          |         | (page content)               |
+ | Products |                         |         |  "Menu" opens a drawer       |
+ +----------+-------------------------+         +------------------------------+
+```
+One shell (`app/(app)/layout.tsx`) for both; the screen size decides sidebar or drawer.
+
+### 2. Concepts (all appear in the code)
+* **Route group `(app)`**: the folder name is not in the URL (`/orders`, not `/app/orders`). Dashboard pages share one shell; login will live in a separate `(auth)` group with no shell.
+* **Server/Client split**: only `NavLinks` (`usePathname`) and `MobileNav` (`useRef`, `onClick`, `dialog.showModal()`) are `"use client"`. `Sidebar`, `Header`, `PageHeader` and the pages are Server Components.
+* **`NavList` has no hooks**, so it renders from the server (as the Suspense fallback) and from the client. `NavLinks` only reads `usePathname()` and hands it down.
+* **`<Suspense>` around the nav links.** With Cache Components, `usePathname()` suspends on a dynamic route (`/orders/[id]`), because the URL is unknown at build time. Tested: with Suspense the route builds as `◐ (Partial Prerender)`; **without it the build fails** with "Next.js encountered URL data `usePathname()` in a Client Component outside of `<Suspense>`" (fixes offered: wrap in Suspense, or `export const instant = false`, which makes the route blocking). The fallback is `<NavList />` (the same links, no highlight) so the sidebar is never empty.
+* **Native `<dialog>` drawer with a `ref`.** `showModal()` is a method (not a prop) that gives the backdrop, focus trap and Escape for free. `<dialog open>` is non-modal (no backdrop, no focus lock). With `useState` only, you would lose those or need an `onClose` handler to keep state in sync when Escape closes it. `useRef` here is the imperative use from Phase 4 Topic 5.
+* **`isActive()`**: `startsWith(href + "/")` so `/orders` does not match `/orders-archive` (4 tests).
+* **Accessibility:** skip link, `aria-current="page"`, `<nav aria-label>`, `min-w-0` so a wide table scrolls inside `<main>`.
+* Small things: `/` redirects to `/dashboard`; `title.template` gives "Orders | OpsBoard"; the scaffold's `font-family: Arial` was overriding Geist and was removed.
+
+### 3. Verified vs not verified
+Verified by running: typecheck, lint, 12 tests, production build (6 static routes). Verified in a real browser (Playwright): 360px has no horizontal scroll; Menu opens the drawer and focus lands on "Close"; clicking "Orders" closes it and navigates; Escape closes it and focus returns to "Menu"; at 1280px the sidebar shows, "Menu" hides and "Orders" is highlighted. Not verified: dark mode, Safari/Firefox, a screen reader. `dialog` cannot be unit-tested in jsdom (E2E later).
+
+### 4. Review Gate (passed)
+* **H1** (why `NavLinks` and `MobileNav` are client components): concept right (hooks need the browser) but he said `MobileNav` uses `usePathname`; it actually uses `useRef`, `onClick` and `showModal()`. Retry R2 correct: `useRef` and `onClick`.
+* **H2** (`startsWith` without `/`): correct, `/orders` would match `/orders-archive`.
+* **H3** (remove Suspense, then build `/orders/[id]`): "don't know". Ran the experiment (above). Retry R1 correct: the build fails, and the fallback is `NavList` so all links show until the URL is known.
+* **Doubts asked:** "what does the Suspense snippet do" (explained with the build-time timeline and the printed-menu/today's-special analogy); "why a `ref` for the dialog instead of `useState`" (explained, see the dialog bullet).
+
+---
