@@ -182,3 +182,42 @@ Verified by running: typecheck, lint, 74 tests (53 new), build, `npm audit` (0).
 * **Pattern to watch:** thinking like an attacker is the recurring gap (K3, Topic 4's unvalidated id, Topic 6's proxy matcher). Before accepting any client-supplied field, ask "what if this is a lie?".
 
 ---
+
+# M2b: Orders Data Layer
+
+Commit `0cab5a4` in the opsboard repo. No HTTP yet: plain functions over an in-memory store (the plan change is in the M2a section: auth comes before the handlers).
+
+### 1. Real-Time Example
+```text
+Admin searches "pate", filters status "shipped", sorts by total, asks for page 2
+  listOrders(store, { q: "pate", status: "shipped", sort: "-totalCents", page: 2 })
+    1. keep orders with status "shipped"
+    2. keep those whose order number or customer name contains "pate"
+    3. sort by total, biggest first (ties broken by id, so the order never changes)
+    4. cut into groups of 10, return page 2  ->  { items, total, page, pageSize }
+```
+
+### 2. What was built
+* `lib/mock/store.ts`: the mock database as arrays on `globalThis` (survives hot reload; resets on restart; each serverless instance has its own copy, a listed known gap).
+* `lib/mock/orders.ts`: `listOrders`, `getOrderDetail`, `changeOrderStatus`.
+
+### 3. Concepts
+1. **Search uses `includes()`, never a regex.** As a regex, `.*` matches everyone (wrong result), `(` throws a SyntaxError (a 500), and a pattern like `(a+)+$` on a long text can hang the server (ReDoS; measured 346 ms at 22 letters and 1559 ms at 27, roughly doubling per letter). `includes()` took 0 ms on the same text. `%20` is a different thing: URL decoding, done by the framework before our code sees the text.
+2. **Sort has an id tie-break**, so equal values always come out in the same order and pages never overlap, even if the storage order changes.
+3. **`changeOrderStatus` reads the real status from the store**; it has no `from` parameter (K3).
+4. **Expected failures are values**: `{ ok: false, code }` (ORDER_NOT_FOUND, ACTOR_NOT_FOUND, INVALID_TRANSITION). A handler turns the code into 404 or 409 later.
+5. **A rejected change changes nothing** (status, `updatedAt` and event count are tested).
+6. **History exposes only the staff name** (DTO); the test searches the whole JSON for `passwordHash` and the staff email domain.
+7. **Results are copies**, so a caller cannot edit the store through them.
+8. **Broken data throws** (an order pointing to a missing customer) instead of being hidden.
+
+### 4. Verified vs not verified
+Verified by running: typecheck, lint, 98 tests (24 new), build, `npm audit` (0). **Mutation check, 7 deliberate bugs:** transition check removed, status filter ignored, sort reversed, search as regex, staff email leaked, unknown-staff check removed, id tie-break removed. The first six were caught; the tie-break one was NOT, because JavaScript's sort is stable and nothing differs while the storage order is the same. A new test makes every total equal and reverses the stored rows; now all seven are caught. Not verified: speed on large data (a linear scan over 200 rows; a real database needs indexes, Phase 7) and concurrent writes (Node is single-threaded, so the mock has no problem; a real database needs transactions).
+
+### 5. Review Gate (passed on the second attempt)
+* **L1** (why `changeOrderStatus` has no `from`): correct. A client could send a wrong `from` and cause a wrong update.
+* **L2** (why `includes` and not a regex): first answer drifted to special characters being "converted" and `%20`. After the demo, the retry was correct: a regex can crash the search and can return wrong results (`.*`).
+* **L3** (why the check inside `changeOrderStatus` when the schema already checks the status): the first answer covered only what the schema does (type and enum). Missing half: the schema only knows the shape of the request, not the order's current status, so only the data layer can judge "can this order go from pending to shipped?". Retry correct: the real status lives in the database; the page may be stale or changed.
+* **L4** (why an empty page, not an error, past the last page): "don't know". Example: a bookmarked `?status=shipped&page=5` after the data shrank. Retry correct: data changes, so page 21 may no longer exist; that is not the user's mistake.
+
+---
