@@ -136,3 +136,49 @@ Verified by running: typecheck, lint, 21 tests (9 new), production build, `npm a
 * **Later:** after M3, split into `.claude/rules/` files; after Project 1, move the reusable part to `~/.claude/rules/` or a shared repo/plugin; add Node/Express (Phase 6) and Python/FastAPI (Phase 9) rules then. An optional dated `version-notes.md` for version-specific traps was offered but not created.
 
 ---
+
+# M2a: Schemas, Status Rules and Seed Data
+
+Commit `a35a9d3` in the opsboard repo.
+
+### 1. Real-Time Example: one order's journey
+```text
+Customer "Asha Patel" buys 2 sarees (Rs 1,299 each) and 1 earbuds (Rs 999)
+  order ORD-1050, total = 2 x 129900 + 99900 = 359700 paise      (all integers, no floats)
+  status: pending
+    manager marks it paid     -> history event: pending -> paid   (who, when)
+    then shipped              -> event: paid -> shipped
+    shipped is final: nothing can change the status any more
+```
+
+### 2. Concepts
+1. **Status rules are plain functions** (`lib/orders/status.ts`): `canTransition`, `nextStatuses`. pending -> paid or cancelled; paid -> shipped or cancelled; shipped and cancelled are final. The API enforces them and the UI shows only the valid next buttons.
+2. **One schema gives both the type and the validation** (`z.infer`), so they cannot drift apart.
+3. **`staffUserPublicSchema` drops `passwordHash`**: `z.object` strips keys it does not list. The browser only ever gets this shape (DTO).
+4. **Money is integer paise**: `priceCents` is `.int()`, so 1299.5 is rejected.
+5. **The status event schema has `.refine(canTransition)`**: an event that breaks the rules is invalid data.
+6. **The change-status body holds only `status`.** The current status is never taken from the client; the server loads it from the database.
+7. **Two query schemas:** `orderQuerySchema` is strict (the API answers an error on a bad value); `orderQueryLenientSchema` is lenient (pages fall back to defaults and keep the valid parts). `sort` is a whitelist, `pageSize` max is 50, numbers are coerced from strings.
+8. **Seed data is deterministic** (a seeded generator, mulberry32, and dates relative to `now`): the same input always gives the same data, so tests are stable and bugs are reproducible. `Math.random()` would change the data on every start.
+9. **Passwords only as bcrypt hashes** (3 demo staff: admin, manager, viewer; the demo password is in the README, labelled demo-only).
+10. **`import "server-only"` in `seed.ts`** because it holds password hashes.
+
+### 3. Verified vs not verified
+Verified by running: typecheck, lint, 74 tests (53 new), build, `npm audit` (0). **Mutation check:** three deliberate bugs (allow pending -> shipped, total ignoring quantity, page-size cap 50 -> 500) were all caught. It also exposed a weak test: the "page size cap" test used the `MAX_PAGE_SIZE` constant itself, so changing the constant changed the test too; it now uses the literal 50 and 51. **`server-only` was tested for real:** a temporary client component importing the seed made the production build fail and printed the import trace. Not verified: edge cases such as very long unicode strings; the bcrypt 72-byte limit is a TODO for M3 (in the checklist).
+
+### 4. Incident (my mistake)
+`rm -rf .next` while the owner's `npm run dev` was running deleted files that the dev server keeps in `.next/dev`, so it started returning 500 and had to be restarted. Rule now in the project's `CLAUDE.md`: never delete `.next` while a dev server runs; `next build` and `next typegen` are safe.
+
+### 5. Plan change for the rest of M2
+* **M2b** is now the **orders data layer** (in-memory store, list/search/sort/paginate, order detail, change status with the rules). No HTTP yet.
+* **M3 (auth) comes before the HTTP handlers.** The handlers and the typed client come right after M3, so no endpoint ever exists without an auth check, not even temporarily.
+* Customers and products data functions and their API are built in M6, when they are first needed (the same "only what the current milestone needs" rule).
+
+### 6. Review Gate (passed on the second attempt)
+* **K1** (strict vs lenient query schema): correct. Strict is for the API (a mistake is an error); lenient is for pages (a hand-edited URL still shows a page).
+* **K2** (copy the price onto the order item): "don't get it"; demo: with a lookup the old order's total changed after a price rise (Rs 2,598 -> Rs 2,998). Retry correct: the total would differ over time, so the price is copied.
+* **K3** (client-sent `from` in the change-status body): first answer wrong ("status and from are the same, so nothing updates"). Demo: an attacker sends `{status: "shipped", from: "paid"}` for a pending order and gets it shipped without payment if the server trusts `from`. Retry correct: never trust it; use the status from the database. Either ignore `from` or only compare it with the database value to detect a stale page.
+* **K4** (seeded generator vs `Math.random()`): "don't get it"; demo (two runs differ with `Math.random()`, are identical when seeded). Retry correct: tests run on the same data.
+* **Pattern to watch:** thinking like an attacker is the recurring gap (K3, Topic 4's unvalidated id, Topic 6's proxy matcher). Before accepting any client-supplied field, ask "what if this is a lie?".
+
+---
