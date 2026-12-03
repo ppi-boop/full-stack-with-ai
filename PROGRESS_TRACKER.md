@@ -112,7 +112,7 @@ Please check PROGRESS_TRACKER.md and continue teaching where we left off. Phase 
     - [x] **M0:** Setup (code verified; review gate passed on 2nd attempt)
     - [x] **M1:** Shell and design system (M1a app shell and M1b `components/ui`, both gated; `/dev/ui` is a dev-only preview page)
     - [ ] **M2:** Mock API and schemas *(IN PROGRESS: M2a schemas, status rules and seed data done and gated, commit `a35a9d3`; M2b orders data layer done and gated (`0cab5a4`); the API handlers and typed client come after M3 so no endpoint exists without auth)*
-    - [ ] **M3:** Auth (cookie session, DAL, `proxy.ts`, roles) *(IN PROGRESS: M3a session token, env check and login logic done and gated (`c6a20cd`); M3b login page, logout, DAL, proxy, role check and user menu done and committed (`1df7780`), review gate pending, notes to be written after it; M3c login rate limiting next; M3b login page, logout, DAL, proxy, roles and user menu next)*
+    - [ ] **M3:** Auth (cookie session, DAL, `proxy.ts`, roles) *(IN PROGRESS: M3a session token, env check and login logic done and gated (`c6a20cd`); M3b login page, logout, DAL, proxy, role check and user menu done and committed (`1df7780`), review gate pending, notes to be written after it; M3c login rate limiting next)*
     - [ ] **M4:** Orders list (URL-driven table)
     - [ ] **M5:** Order detail and status change
     - [ ] **M6:** Customers and products CRUD
