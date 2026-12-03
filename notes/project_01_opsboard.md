@@ -221,3 +221,39 @@ Verified by running: typecheck, lint, 98 tests (24 new), build, `npm audit` (0).
 * **L4** (why an empty page, not an error, past the last page): "don't know". Example: a bookmarked `?status=shipped&page=5` after the data shrank. Retry correct: data changes, so page 21 may no longer exist; that is not the user's mistake.
 
 ---
+
+# M3a: Session Token, Env Check and Login Logic
+
+Commit `c6a20cd` in the opsboard repo. No UI yet.
+
+### 1. Real-Time Example
+```text
+Asha types email + password
+  authenticate(store, { email, password })
+    1. check the input (email shape, password 1 to 72 bytes)
+    2. find the staff member by email
+    3. bcrypt compare  (unknown email: compare against a dummy hash anyway)
+    4. correct -> return the public shape only (no passwordHash)
+  createSessionToken({ userId, role })  -> signed token, 7 days
+Every later request: verifySessionToken(token) -> { userId, role } or null
+```
+
+### 2. Concepts
+1. **Env check on first use** (`lib/env.ts`), not on import, because `next build` imports server modules without secrets. The error never prints the value.
+2. **The token holds only `sub`, `role`, `iat`, `exp`.** It is signed, not encrypted: anyone can read it.
+3. **The verifier is strict:** only HS256, `exp` and `sub` required, role checked by Zod, and a failure is just `null`.
+4. **`requiredClaims` is a second layer.** An outsider cannot forge a token without the secret either way. The risk is a token signed by our own secret without `exp` (a bug, another script): without the check it is accepted forever (demo: accepted 10 years later).
+5. **Logout does not kill a copied token.** It only removes the cookie from that browser. A stateless token works until `exp` (demo: thief's copy accepted on day 1 and 6, rejected on day 8). Stronger options: short expiry, a server-side session list, or changing the secret (logs everyone out).
+6. **`httpOnly`** stops a script from reading the token (theft). It does not stop XSS: the script can still send requests from the open page.
+7. **Same answer and same time** for unknown email and wrong password (65 ms and 65 ms; 0 ms without the dummy compare), so nobody can find out which emails have accounts.
+8. **72-byte limit:** bcrypt ignores the rest, so longer passwords are refused. Bytes, not characters.
+
+### 3. Verified vs not verified
+Verified by running: typecheck, lint, 125 tests (27 new), build, `npm audit` (0). **Mutation check, 8 deliberate bugs** (algorithm pin, requiredClaims, role check, expiry time, `httpOnly`, 72-byte limit, distinct failure answer, hash leak): all caught. Two problems found on the way: jsdom's own `Uint8Array` broke `jose` (server tests now run in Node; component tests opt into jsdom), and a "changed signature" test edited the last base64 character, whose spare bits decode to the same bytes (it now edits the first). Not verified: `getEnv()` reading the real `process.env`, the cookie in a real browser (M3b). Known gap: no rate limiting or lockout.
+
+### 4. Review Gate (passed after demos)
+* **M3-1** (why only id and role in the token): correct (personal data must not leak; a token can be read).
+* **M3-2** (why compare even for an unknown email): idea correct (stops finding out which emails exist through timing).
+* **M3-3** (removing `requiredClaims`): "don't know". After the demo, **R1** was first answered "until logout or removal" (wrong). After the logout demo, **R3** was correct: the stolen copy is accepted on day 5 despite logout on day 3, and rejected on day 9.
+* **M3-4 / R2** (`httpOnly` vs `localStorage`): "don't know" first, correct on retry: a script can read `localStorage` but not an `HttpOnly` cookie.
+* **Pattern to watch:** the attacker questions were again the ones missed. Ask: "I am the thief, what do I hold, and what do I do with it?" Recheck at M3b logout.
