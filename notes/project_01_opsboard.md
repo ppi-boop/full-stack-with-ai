@@ -257,3 +257,38 @@ Verified by running: typecheck, lint, 125 tests (27 new), build, `npm audit` (0)
 * **M3-3** (removing `requiredClaims`): "don't know". After the demo, **R1** was first answered "until logout or removal" (wrong). After the logout demo, **R3** was correct: the stolen copy is accepted on day 5 despite logout on day 3, and rejected on day 9.
 * **M3-4 / R2** (`httpOnly` vs `localStorage`): "don't know" first, correct on retry: a script can read `localStorage` but not an `HttpOnly` cookie.
 * **Pattern to watch:** the attacker questions were again the ones missed. Ask: "I am the thief, what do I hold, and what do I do with it?" Recheck at M3b logout.
+
+# M3b: Login, Logout, Data Access Layer, Proxy
+
+Commit `1df7780` in the opsboard repo.
+
+### 1. Real-Time Example
+```text
+Open /orders signed out        -> proxy.ts: no token -> /login
+Email + password -> Sign in    -> Server Function login()
+    wrong  -> "Email or password is incorrect." (email stays, password does not)
+    right  -> HttpOnly cookie set -> /dashboard
+Header -> UserMenu -> verifySession() -> "Asha Admin [admin] Log out"
+Log out -> logout() deletes the cookie -> /login
+```
+
+### 2. Concepts
+1. **Server Function with `useActionState`:** the form posts to a function on the server; what it returns becomes the form state. Every such function is a public endpoint.
+2. **`proxy.ts` is an early redirect** that only reads the token. **`lib/dal.ts` is the real check**, next to the data: it looks the user up, so a removed user's genuine token passes the proxy and is stopped by the DAL.
+3. **The role comes from the store on every request.** Taking it from the token would keep a demoted user a manager until the token expires (up to 7 days).
+4. **`requireRole()`** returns `FORBIDDEN` as a value for a signed-in user with the wrong role. No write uses it yet (M5).
+5. **The proxy does not bounce a signed-in visitor away from `/login`**, because for a removed user that would loop with the DAL.
+6. **Open redirect:** never send the user to whatever `?next=` says. A link starts on the real site and ends on the thief's copy, which asks for the password again. `startsWith("/")` is not enough (`//evil.example` is another site). Use a fixed destination (our code: `/dashboard`) or an allow list.
+7. **Buttons:** the "Show password" button is `type="button"`; as `submit` it would send the form. Logout is a form (POST), not a link.
+8. **`<Suspense>` around the user menu**, because the cookie exists only at request time.
+
+### 3. Verified vs not verified
+Verified by running: typecheck, lint, 151 tests, build, `npm audit` (0). On a production build over HTTP: signed-out redirect, identical error for wrong password and unknown email, cookie flags, a login with a foreign `Origin` aborted (CSRF check), a removed user's token stopped by the DAL, and a copied cookie still working after logout. In a browser: login, show/hide, logout, empty `document.cookie`, no console errors. On the running dev server: `?next=http://127.0.0.1:4502/` still lands on `/dashboard`. Mutation check, 9 deliberate bugs: all caught. **Two bugs found and fixed:** a `new Date()` prerender error visible only in the server log (fixed with `connection()`), and the user's name cut to "A." on a 360px screen. Not verified: Safari, screen reader, deployment. Missing: login rate limiting (M3c).
+
+### 4. Review Gate (passed after demos)
+* **B1** (why `type="button"` on Show password): correct, in own words (J1 from M1b is now closed).
+* **B2** (why check again in the DAL): partial ("more secure"); the concrete reason is the removed user's token that passes the proxy.
+* **B3 / C1** (open redirect): "don't get" twice; understood after a clickable two-site demo (D1, D2 correct; "I understood such fraud can happen").
+* **B4 / C2** (demoted user with an old token): correct on retry: the token does not change, so a role read from it stays old (until expiry, up to 7 days).
+* **Not answered, recheck later:** E2, how to allow "return to the same page" safely (allow list).
+* **What worked:** a demo the user can click beats another written question. Attacker questions remain the gap.
