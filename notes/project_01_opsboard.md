@@ -323,3 +323,44 @@ Verified by running: typecheck, lint, 173 tests (22 new), build; the burst above
 * **N2** (limit only real accounts): correct, it reveals valid accounts.
 * **N3** (use the limiter to lock the admin out): "try different accounts" (that is a way around a per-email limit, not a way to lock someone). After the ATM-card explanation, **N5** (24-hour lock) was correct: the attacker gains, the admin loses.
 * **N4** (why the cap): correct, so memory does not fill up.
+
+# M2c: Orders API (the first request the user wrote)
+
+Commit `ffde612` in the opsboard repo. This closes M2.
+
+### 1. The request, in the user's words
+See the orders list and detail and change a status; admin and manager may do every action, a viewer only reads, a signed-out visitor is told to log in; wrong input gets an appropriate error; no secret or sensitive values in a response.
+
+### 2. Real-Time Example
+```text
+GET   /api/orders              -> who are you? -> query checked -> list
+GET   /api/orders/:id          -> who are you? -> one order, or 404
+PATCH /api/orders/:id/status   -> who are you? -> may you? -> from our site?
+                               -> JSON? -> value valid? -> status rule -> save
+```
+
+### 3. Concepts
+| Code | Meaning | Example here |
+| --- | --- | --- |
+| 400 | the request is broken | body is not valid JSON |
+| 401 | who are you? | signed out |
+| 403 | you may not | viewer changes a status; request from another site |
+| 404 | not found | unknown order id |
+| 409 | the value is fine, the current state refuses it | cancel a `shipped` order |
+| 415 | wrong content type | not JSON |
+| 422 | the value itself is invalid | status `flying` |
+
+1. **"Who did it" comes from the session, never from the request.** Demo: with the id read from the body, a manager cancelled an order and the history blamed the admin.
+2. **CSRF:** the browser attaches the cookie by itself, so a request started by another site's page looks like the signed-in user's. The `Origin` header says which site's page sent it. Demo on a copy of the route: with the check 403 and the order stayed `pending`; without it 200 and `cancelled`. Server Functions get this check from Next; Route Handlers do not. The `SameSite=Lax` cookie is a first lock, this is the second.
+3. **One error shape:** `{ error: { code, message, fields? } }`; an unexpected error is a generic 500.
+4. **Responses are parsed by a schema**, which drops unlisted fields (DTO), and are sent with `Cache-Control: private, no-store`.
+5. **Pages do not call this API.** Server Components read the data layer directly; the typed HTTP client moved to Project 2.
+
+### 4. Verified vs not verified
+Verified by running: typecheck, lint, 189 tests, build; on a production server 200, 400, 401, 403, 404, 405, 409 and 422 (415 only in tests), with no secret fields in responses. Mutation check, 11 deliberate bugs: all caught. Not verified: a real cross-site attack from a browser, deployment. Known gaps: no API rate limit or body size limit; a request with no `Origin` header is allowed (it still needs the cookie).
+
+### 5. Review Gate (passed after demos)
+* **P1** (cancel a shipped order): knew it must be refused, said 422; it is 409. **Recheck in M5.**
+* **P2** (admin id sent in the body): "don't get"; correct after the demo ("always session").
+* **P3** (request from a thief's page): first "unauthorized user checking", then "the concept itself is not clear". Understood after restarting with one idea per message (a peon who attaches your ID card to any letter; a WhatsApp message sent from your phone), then the `Origin` check. Final answers correct.
+* **What worked:** one everyday story carried through, no code, two tiny checks per message.
