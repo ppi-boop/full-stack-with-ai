@@ -364,3 +364,39 @@ Verified by running: typecheck, lint, 189 tests, build; on a production server 2
 * **P2** (admin id sent in the body): "don't get"; correct after the demo ("always session").
 * **P3** (request from a thief's page): first "unauthorized user checking", then "the concept itself is not clear". Understood after restarting with one idea per message (a peon who attaches your ID card to any letter; a WhatsApp message sent from your phone), then the `Origin` check. Final answers correct.
 * **What worked:** one everyday story carried through, no code, two tiny checks per message.
+
+# M4: Orders List (URL-driven table)
+
+Commit `d342ef8` in the opsboard repo.
+
+### 1. The request, in the user's words
+See orders, filter them and keep the filter in the URL, paginate, sort each field up or down; only signed-in people (others get a login); the same view after a refresh or from a link; a bad URL goes to page 1 or shows an empty table; a fallback while loading and a "no data" message.
+
+### 2. Real-Time Example (like a train ticket that carries your seat)
+```text
+type "pat" -> wait 300 ms -> URL: /orders?q=pat -> server reads the URL -> table
+click "Total"   -> /orders?q=pat&sort=-totalCents
+refresh / back / shared link -> same URL -> same view
+```
+
+### 3. Concepts
+1. **The URL is the only truth** for search, status, sort and page. The two boxes write to it and copy from it.
+2. **Link or button:** a link has an address (hover shows it; open in a new tab, copy, share, works before JavaScript). A button does something right here. Pagination and sort headers are links.
+3. **Debounce:** wait until typing pauses, then `router.replace`, so there is not one history entry per letter.
+4. **A new filter or sort goes back to page 1**, because the old page may not exist in the new results.
+5. **Lenient schema for pages, strict for the API:** `?page=abc` shows page 1; `?page=999` shows an empty row with "Go to page 1".
+6. **The session check sits next to the data** (`getOrdersPage()` calls `verifySession()`), although `proxy.ts` already redirects.
+7. **`<Suspense>`** around the toolbar and the results: the heading is sent first, a skeleton shows while orders load.
+
+### 4. Decisions that differ from the request
+* A signed-out visitor goes to the login page, not a popup.
+* **Open limitation:** after logging in they land on `/dashboard`, so a shared filter link loses its filter. A safe return page needs an allow list (open redirect).
+
+### 5. Verified vs not verified
+Verified by running: typecheck, lint, 217 tests, build; in a browser on a production build: signed-out redirect, search, filter, sort, paging, refresh, back, bad URLs, a 360px screen, no console errors. Mutation check, 14 deliberate bugs: all caught. Not verified: Safari, screen reader, slow network, deployment; the error screen only in a component test.
+
+### 6. Review Gate (passed after demos)
+* **G1** (why a link for "Next"): "don't know"; correct after hovering over "Next" and "Log out" in the browser. J2 from M1b is now closed.
+* **G2** (page number after a new search): correct, page 1 (reason added by me).
+* **G3** (delete `verifySession()` because the proxy exists): "don't know"; correct after the gate-guard and record-room story (a removed staff member still holds a valid card).
+* **What worked:** something to see in the browser, or one story with two tiny checks.
