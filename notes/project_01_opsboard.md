@@ -292,3 +292,34 @@ Verified by running: typecheck, lint, 151 tests, build, `npm audit` (0). On a pr
 * **B4 / C2** (demoted user with an old token): correct on retry: the token does not change, so a role read from it stays old (until expiry, up to 7 days).
 * **Not answered, recheck later:** E2, how to allow "return to the same page" safely (allow list).
 * **What worked:** a demo the user can click beats another written question. Attacker questions remain the gap.
+
+# M3c: Login Rate Limiting
+
+Commit `f19f531` in the opsboard repo. This closes M3 (auth).
+
+### 1. Real-Time Example (like an ATM blocking a card)
+```text
+40 wrong passwords for one email, sent at the same moment
+  each try -> guard.attempt(): address under 30? email under 5?
+      yes -> count it, THEN check the password
+      no  -> "Too many sign-in attempts"  (no password check)
+Measured on a production build: 5 "incorrect", 35 "blocked"; the correct password was then refused too.
+A successful login clears that email's counter.
+```
+
+### 2. Concepts
+1. **Count the try before the password check.** Counting after a failure lets simultaneous requests all pass the check while the counter is still 0.
+2. **Two limits:** per email (5) stops guessing one account; per address (30) stops one machine trying many accounts. Both in 15 minutes. Email case and spaces are ignored.
+3. **Unknown emails are limited the same way**, or the "too many attempts" message would reveal which accounts exist.
+4. **The list of counters is capped** (10,000), because its keys come from strangers.
+5. **A lock can be turned against the owner:** 5 wrong tries lock a known email without knowing the password. A longer lock helps the attacker and hurts the real user. Products soften this with CAPTCHA, an unlock link or device checks.
+6. **`x-forwarded-for` is trustworthy only behind a proxy that sets it itself.**
+
+### 3. Verified vs not verified
+Verified by running: typecheck, lint, 173 tests (22 new), build; the burst above on a production server with no server-log errors. Mutation check, 10 deliberate bugs: all caught. One test of mine was wrong (the "blocked address" filler reused one email, so the address was never blocked). Not verified: the message in a browser, several server instances, a real proxy. Known gaps: counters are in memory; fixed windows allow a double burst at the edge.
+
+### 4. Review Gate (passed on the second attempt)
+* **N1** (why count before the check): correct.
+* **N2** (limit only real accounts): correct, it reveals valid accounts.
+* **N3** (use the limiter to lock the admin out): "try different accounts" (that is a way around a per-email limit, not a way to lock someone). After the ATM-card explanation, **N5** (24-hour lock) was correct: the attacker gains, the admin loses.
+* **N4** (why the cap): correct, so memory does not fill up.
