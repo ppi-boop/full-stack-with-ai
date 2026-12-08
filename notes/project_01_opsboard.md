@@ -472,3 +472,38 @@ Verified by running: typecheck, lint, 287 tests, build; in a browser on a produc
 * **G1** (two tabs editing one product): half, "same as the order case"; the outcome and reason were not stated (the old form also carries the old stock).
 * **G2** (save every form field onto the record): "don't know"; both checks correct after the "Ramu the clerk copies every line" story: verify the fields, take nothing extra.
 * **G3** (409 vs 422): both correct. First time without a story.
+
+---
+
+# M6b: Customers CRUD
+
+Commit `c4226ac` in the opsboard repo.
+
+### 1. The request, in the user's words
+List, add, edit and delete customers (name, email, phone, city and their orders); a viewer does not see contact details; a customer with orders cannot be deleted; a confirmation popup before deleting; an order shows the customer's new details.
+
+### 2. Real-Time Example: the receptionist who only says yes or no
+```text
+"Does the number start with 98?"   -> yes
+"With 987?"                        -> no
+"With 989?"                        -> yes     ...digit by digit, the whole number
+```
+She never "told" the number. A search over phone or email does the same, so a viewer's search looks only at name and city.
+
+### 3. Concepts
+1. **Don't send it, don't just hide it:** email and phone are left out on the server for a viewer (pages, search, `GET /api/orders/:id`). CSS hiding still delivers them to the browser.
+2. **One rule, one place:** `contactFor(user, customer)` decides; use it wherever customer data is returned.
+3. **Search is a leak channel:** a hidden field must not be searchable or sortable.
+4. **React Hook Form with the same Zod schema on both sides:** the browser check is for convenience, the server check is the protection.
+5. **Unique email:** refused when adding or editing, checked on the server.
+6. **Product snapshot vs customer link:** an order keeps the price and product name as sold, but shows the customer's current contact details.
+
+### 4. Verified vs not verified
+Verified by running: typecheck, lint, 331 tests, build, `npm audit` with 0 vulnerabilities; in a browser on a production build: add, edit, delete, form errors without a request, duplicate email, two-tab conflict, a viewer's page and API answers contain no email or phone, a viewer's email search finds nothing, a viewer's replayed request refused, a request from another origin refused, 360px. Mutation check, 15 deliberate bugs: all caught. Found and fixed (there since M3): saving with an expired session showed "could not be loaded" instead of the login page. Not verified: Safari, screen reader, slow network, deployment, a real database, submitting without JavaScript (unit test only).
+
+**Known gaps:** a searched email or phone appears in the URL, history and logs; no record of who changed a customer.
+
+### 5. Review Gate (passed)
+* **G1** (hide the phone with CSS): correct, it can still be read through inspect or the response.
+* **G2** (drop the server check because the form already checks): correct, a hacker can send the request directly.
+* **G3** (a viewer searches a phone number): prediction correct (no result), reason "don't know". After the receptionist story both checks were correct: yes/no answers still reveal the marks, and "this email is not registered" tells a thief which emails have accounts. G1 and G2 were answered from the attacker's side, a gap until now.
