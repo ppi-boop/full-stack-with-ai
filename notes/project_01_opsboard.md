@@ -400,3 +400,38 @@ Verified by running: typecheck, lint, 217 tests, build; in a browser on a produc
 * **G2** (page number after a new search): correct, page 1 (reason added by me).
 * **G3** (delete `verifySession()` because the proxy exists): "don't know"; correct after the gate-guard and record-room story (a removed staff member still holds a valid card).
 * **What worked:** something to see in the browser, or one story with two tiny checks.
+
+---
+
+# M5: Order Detail and Status Change
+
+Commit `65cb920` in the opsboard repo.
+
+### 1. The request, in the user's words
+Show an order's details without sensitive data such as database ids; only admin and manager may change it, a viewer only sees; a confirmation popup after pressing a button; the server cross-checks the order's status; an unknown order gets a "no data" screen.
+
+### 2. Real-Time Example: two tabs, one order
+```text
+Tab 1 and Tab 2 both show ORD-1199 as "pending"
+Tab 1: Mark as paid  -> saved, status is now "paid"
+Tab 2: Cancel order  -> sends "I saw pending" -> server has "paid" -> nothing saved
+```
+`paid -> cancelled` is allowed by the status rules, so the rules alone would have cancelled it.
+
+### 3. Concepts
+1. **"Is what I saw still true?"** The form sends the status that was on screen. It can only make the server refuse, never allow more.
+2. **Hiding a button is not security.** The Server Action calls `requireRole()` itself, because its request can be sent without the button.
+3. **409 vs 422:** ask "could this request ever work?" No: 422. Yes, but not in the current state: 409.
+4. **DTO allow list:** the page is given only the fields it shows. Order numbers instead of ids is tidiness, not security.
+5. **`useActionState` + `revalidatePath`:** the action returns a message, then the list and the detail page are refreshed, also after a refusal.
+6. **Native `<dialog>`:** "Go back" has the focus, so an accidental Enter changes nothing.
+
+### 4. Verified vs not verified
+Verified by running: typecheck, lint, 235 tests, build; in a browser on a production build: status change and history, the two-tab conflict, a viewer's replayed request refused, a request from another origin refused, unknown order, a 360px screen, no console errors. Mutation check, 13 deliberate bugs: all caught. Not verified: Safari, screen reader, slow network, deployment, concurrency on a real database.
+
+**Known gaps:** the out-of-date check is only in the page's Server Function, not in `PATCH /api/orders/:id/status`; every role, viewer included, sees customer email, phone and city.
+
+### 5. Review Gate (passed after one story)
+* **G1** (two tabs): correct, stays paid. The reason was half: it is the "status seen on screen" check that saves it, not the status rules.
+* **G2** (remove `requireRole` because the viewer has no button): correct, no, the request can be sent directly.
+* **G3** (409 vs 422): swapped, the second time. After the courier-counter story, both new checks were correct (no reason written). Recheck in the final viva.
