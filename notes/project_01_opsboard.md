@@ -435,3 +435,40 @@ Verified by running: typecheck, lint, 235 tests, build; in a browser on a produc
 * **G1** (two tabs): correct, stays paid. The reason was half: it is the "status seen on screen" check that saves it, not the status rules.
 * **G2** (remove `requireRole` because the viewer has no button): correct, no, the request can be sent directly.
 * **G3** (409 vs 422): swapped, the second time. After the courier-counter story, both new checks were correct (no reason written). Recheck in the final viva.
+
+---
+
+# M6a: Products CRUD
+
+Commit `0d2e6ec` in the opsboard repo.
+
+### 1. The request, in the user's words
+List, add, edit and delete products (name, price, stock, plus fields that let us learn different actions); admin and manager can do everything, a viewer only sees; every wrong value gets a proper error; a product in an old order is not deleted, because totals might mismatch; an old order shows the old price.
+
+### 2. Real-Time Example: the rate board and the printed bill
+```text
+order placed      -> item copies name, SKU, price
+product renamed,
+price changed     -> the product changes, the old order does not
+delete product    -> in an order? refused, archive it instead
+```
+**Correction to the request:** deleting would not change totals (the item holds its own price). The real harm is an order pointing at a product that no longer exists.
+
+### 3. Concepts
+1. **Snapshot on the order item:** name and SKU are now copied too; before M6a a rename rewrote old orders.
+2. **Allow list for writes (against mass assignment):** the schema drops unknown fields and the data layer copies fields one by one, so an added `id` or `status` does nothing.
+3. **Version number on edit:** the form sends every field, so saving an old form would silently undo someone else's change.
+4. **Form text to numbers:** rupees are read as digits into integer paise (`19.99 * 100` is `1998.9999999999998`); `Number("")` is `0`, so check the pattern first.
+5. **Field errors:** the action returns one message per field and the typed text; `aria-invalid` and `aria-describedby` tie each message to its box.
+6. **Archive instead of delete:** can be undone, and old orders keep their link.
+7. **Shared pieces once a second user appears:** `FilterToolbar`, `SortHeader`, `Field`, `ConfirmDialog`.
+
+### 4. Verified vs not verified
+Verified by running: typecheck, lint, 287 tests, build; in a browser on a production build: add, edit, delete, archive, wrong values, duplicate SKU, two-tab conflict, an old order unchanged after a rename and price change, a viewer's replayed request refused, a request from another origin refused, 360px, no console errors. Mutation check, 15 deliberate bugs: all caught. Found and fixed: page overflow on a narrow screen from `sr-only` text in a scrolling table. Not verified: Safari, screen reader, slow network, deployment, a real database.
+
+**Known gaps:** archive and delete take no version number; no record of who changed a product; "Saved." is still shown on returning to the page; no products API.
+
+### 5. Review Gate (passed after a story)
+* **G1** (two tabs editing one product): half, "same as the order case"; the outcome and reason were not stated (the old form also carries the old stock).
+* **G2** (save every form field onto the record): "don't know"; both checks correct after the "Ramu the clerk copies every line" story: verify the fields, take nothing extra.
+* **G3** (409 vs 422): both correct. First time without a story.
