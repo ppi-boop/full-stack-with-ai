@@ -543,3 +543,37 @@ Verified by running: typecheck, lint, 377 tests, build; in a browser on a produc
 * **G1** (the `updateTag` line is removed): answered 47, the reason given pointed to the old number. The retry (pens on the board) was correct: the old number.
 * **G2** (put profit in the shared cache): "don't know"; correct after the noticeboard explanation (only what is the same for everyone goes on it).
 * **G3** (does a new cost change last month's profit): correct, no, the order keeps its own copy.
+
+---
+
+# M8: Keyboard, Accessibility and Checks
+
+Commit `d0f14cc` in the opsboard repo.
+
+### 1. The request, in the user's words
+Laptop first (no deploy yet); a keyboard-only user can do everything; an interviewer gets the viewer login.
+
+### 2. Real-Time Example: the keyboard user's finger
+```text
+presses "Mark as paid"
+  before: the button became disabled -> focus lost -> the user is nowhere
+  after:  focus moves to the message "ORD-1199 is now paid"
+```
+
+### 3. Concepts
+1. **Focus** is where a keyboard user is on the page. Tab moves it.
+2. **`disabled` drops the focus.** A busy button uses `aria-disabled` and ignores clicks.
+3. **After an action, put the focus where it is needed:** the wrong field, or the result message.
+4. **Test both themes:** a half-done dark mode made white text on white.
+5. **A scanner (axe, Lighthouse) finds some problems; walking the app with only the keyboard finds others.** The lost focus did not show in the scan.
+6. **CI:** the same checks run automatically on every push (`npm run check` does it locally).
+
+### 4. Verified vs not verified
+Verified by running: lint, typecheck, 386 tests, build, `npm audit` with 0 vulnerabilities, the CI steps in a clean copy; in a browser on a production build: every main task with the keyboard only, an axe scan of every page with no violations, Lighthouse accessibility 100 on five pages; no secret or password hash in the files sent to browsers. Not verified: a real screen reader, Safari, Firefox, the CI file on GitHub, deployment.
+
+**Known gaps:** not deployed; the three demo accounts share one password (must be fixed before deploying); no security headers.
+
+### 5. Review Gate (passed)
+* **G1** (why give the viewer login): correct, so no data can be changed.
+* **G2** (how the viewer becomes admin): correct, the credentials are in the README; added: the same password works after changing only the email.
+* **G3** (where the focus goes with an empty name): correct, the name field, so the user sees what is wrong.
