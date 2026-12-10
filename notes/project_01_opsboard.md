@@ -577,3 +577,24 @@ Verified by running: lint, typecheck, 386 tests, build, `npm audit` with 0 vulne
 * **G1** (why give the viewer login): correct, so no data can be changed.
 * **G2** (how the viewer becomes admin): correct, the credentials are in the README; added: the same password works after changing only the email.
 * **G3** (where the focus goes with an empty name): correct, the name field, so the user sees what is wrong.
+
+---
+
+# Final Viva: 9.5 / 10
+
+No code, one question at a time.
+
+| # | Question | Result | The line to say in an interview |
+|---|---|---|---|
+| 1 | A viewer sends "delete product" without the button | correct | Hiding a button is convenience; the server checks the role. |
+| 2 | Cancel a shipped order vs status "banana": 409 or 422 | correct, reason when asked | 409: the request is fine but the current state refuses it. 422: the value itself is wrong. |
+| 3 | A manager adds "cost price = 1" to the request | correct | Mass assignment: the server takes only the fields this user may set. |
+| 4 | Another website sends a delete with your cookie | correct | CSRF: the server checks the Origin, which the browser sets. |
+| 5 | Search by a phone number the viewer cannot see | correct | A searchable hidden field leaks through yes/no answers. |
+| 6 | Put profit in the shared cache | correct | A cache is shared, so only cache what is the same for everyone. |
+| 7 | `updateTag` forgotten after a change | correct (48) | Without expiring the tag, the old value is served. |
+| 8 | Logout after a token was copied | very good | Logout only deletes our cookie. Expiry inside the token limits the damage; a server-side session list ends it at once. |
+| 9 | Two people edit one product | correct | The edit carries a version; an old version is refused. |
+| 10 | Why the filter is in the URL | half: URL right, "Redux would work too" wrong | `useState` and Redux are lost on refresh; the URL survives and can be shared. |
+
+**To revise:** Redux is memory too. Add the "because" without being asked (2, 6).
