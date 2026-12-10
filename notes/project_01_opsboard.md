@@ -507,3 +507,39 @@ Verified by running: typecheck, lint, 331 tests, build, `npm audit` with 0 vulne
 * **G1** (hide the phone with CSS): correct, it can still be read through inspect or the response.
 * **G2** (drop the server check because the form already checks): correct, a hacker can send the request directly.
 * **G3** (a viewer searches a phone number): prediction correct (no result), reason "don't know". After the receptionist story both checks were correct: yes/no answers still reveal the marks, and "this email is not registered" tells a thief which emails have accounts. G1 and G2 were answered from the attacker's side, a gap until now.
+
+---
+
+# M7: Dashboard and Caching
+
+Commit `e72f22a` in the opsboard repo.
+
+### 1. The request, in the user's words
+A dashboard with overall profit or loss, total orders, products and customers, best and least selling products and priority work; a sale means a shipped order; low stock means 5; only the admin sees profit; numbers change at once.
+
+### 2. Real-Time Example: the shop noticeboard
+Real server log (`NEXT_PRIVATE_DEBUG_CACHE=1`, shortened):
+```text
+open dashboard    get ... not found          -> function runs (48 to ship) -> set ... done
+refresh           get ... found, tags: ['dashboard']    -> function does NOT run
+ship an order     updateTags ['dashboard', ...]         -> the entry is marked old
+open dashboard    get ... had expired tag    -> function runs again (47)   -> set ... done
+```
+
+### 3. Concepts
+1. **`"use cache"`:** the function's result is kept in the server's memory (not the browser, not the database) and reused. A restart empties it.
+2. **`cacheTag("dashboard")`** puts a name on that result.
+3. **`updateTag("dashboard")`** marks everything with that name as old. It does not recount; the next visitor does. In a Route Handler: `revalidateTag("dashboard", { expire: 0 })`.
+4. **`cacheLife("minutes")`:** a safety net, it recounts after about a minute even if a change forgot the tag.
+5. **Cache only what is the same for everyone.** Shop counts are cached; profit is worked out on each request, after the role check.
+6. **Cost price is as secret as profit** (one gives the other), and an order item keeps its own copy of the cost.
+
+### 4. Verified vs not verified
+Verified by running: typecheck, lint, 377 tests, build; in a browser on a production build: all three roles, a count changing at once after a status change, a product edit and an API call, a manager's added `cost` field ignored, no cost or profit in the responses a manager or viewer gets, 360px, no console errors. Mutation check, 16 deliberate bugs: all caught. Found and fixed: the orders API would have sent the new cost field to everyone (it listed fields with `omit`; now `pick`). Not verified: Safari, screen reader, slow network, deployment, a real database, several server instances.
+
+**Known gaps:** sales totals can be added up by anyone who sees orders; the cache is per server instance; a manager cannot enter a cost.
+
+### 5. Review Gate (passed after one explanation)
+* **G1** (the `updateTag` line is removed): answered 47, the reason given pointed to the old number. The retry (pens on the board) was correct: the old number.
+* **G2** (put profit in the shared cache): "don't know"; correct after the noticeboard explanation (only what is the same for everyone goes on it).
+* **G3** (does a new cost change last month's profit): correct, no, the order keeps its own copy.
