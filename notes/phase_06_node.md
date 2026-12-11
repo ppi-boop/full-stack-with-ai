@@ -74,3 +74,16 @@ Check what the user sends before saving it.
 - Save `result.data`, never `req.body`. Otherwise someone can add `isPaid: true` and it gets saved (**mass assignment**).
 
 Both checks correct, with reasons. Mass assignment was "don't know" in Project 1 and is now clear.
+
+## Topic 5: Error handling (done, 2026-12-11)
+
+Demo: `practice/phase_06/05_errors.mjs`
+
+One error handler after all the routes. It takes four arguments `(err, req, res, next)`. Full details go to the server log; the user gets only "Something went wrong".
+
+Without it, Express (outside production mode) sends the error message and file paths to the user.
+
+- `4xx` = the user's mistake (`422`: wrong value, such as a minus amount).
+- `5xx` = the server's mistake (`500`: database is down).
+
+Both checks correct, with reasons.
