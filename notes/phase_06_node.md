@@ -33,3 +33,20 @@ Loop time on this laptop: 200 rounds 0.02 ms, 1 lakh 1 ms, 1 crore 18 ms, 100 cr
 - "`async` does not mean my code runs on many threads. It means waiting does not block."
 
 **Where I got stuck:** thought each user gets a separate server. Cleared with the one tea stall, many customers story and the 5/10/15 timing.
+
+## Topic 2: Express routes (done, 2026-12-11)
+
+Demo: `practice/phase_06/02_express.mjs`
+
+A route means: "when this address is asked for, run this function."
+
+```js
+app.get("/orders", (req, res) => res.json(orders));
+app.get("/orders/:id", (req, res) => { /* req.params.id */ });
+```
+
+- `req` = what the user asked for. `res` = the answer you send.
+- `:id` in Express is `[id]` in Next.js.
+- No such order: answer `404`.
+
+Both checks correct.
