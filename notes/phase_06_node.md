@@ -87,3 +87,14 @@ Without it, Express (outside production mode) sends the error message and file p
 - `5xx` = the server's mistake (`500`: database is down).
 
 Both checks correct, with reasons.
+
+## Topic 6: Password hashing (done, 2026-12-11)
+
+Demo: `practice/phase_06/06_password.mjs`
+
+Never save a password. Save its hash (`bcrypt.hash`), and at login ask whether the typed password matches it (`bcrypt.compare`). A hash cannot be turned back into the password, and the same password gives a different hash each time.
+
+- A stolen database does not show passwords directly, but weak ones can still be guessed.
+- A forgotten password cannot be told to the user. Verify the user, then let them set a new one.
+
+Both checks correct.
