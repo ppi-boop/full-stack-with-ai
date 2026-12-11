@@ -110,3 +110,15 @@ Log in once, get a signed token, send it with every request (a wristband at a fa
 - Use the same message for a wrong email and a wrong password.
 
 Both checks correct. Token expiry was a weak spot in Project 1 and is now clear.
+
+## Topic 8: Roles (done, 2026-12-11)
+
+Demo: `practice/phase_06/08_roles.mjs`
+
+Two guards in a row: `checkToken` (who are you? `401`) then `onlyRole("admin")` (are you allowed? `403`).
+
+- The order matters. Swapped, even the real admin gets `403`, because the role guard runs before anyone has said who this is.
+- Read the role from the database on each request. If someone's role changes, their old token must not keep the old rights.
+- Record "who deleted it" only after the delete has really happened.
+
+First guessed that the admin would still get through with the guards swapped. Cleared by running it and the "two guards and a name slip" story.
