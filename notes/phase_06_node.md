@@ -98,3 +98,15 @@ Never save a password. Save its hash (`bcrypt.hash`), and at login ask whether t
 - A forgotten password cannot be told to the user. Verify the user, then let them set a new one.
 
 Both checks correct.
+
+## Topic 7: Login token (done, 2026-12-11)
+
+Demo: `practice/phase_06/07_login.mjs`
+
+Log in once, get a signed token, send it with every request (a wristband at a fair).
+
+- Anyone can read what is inside a token, but nobody can change it: the signature stops matching. So never put a password in it.
+- A stolen token works until it expires. The expiry is inside the token and the server checks it on every request.
+- Use the same message for a wrong email and a wrong password.
+
+Both checks correct. Token expiry was a weak spot in Project 1 and is now clear.
