@@ -50,3 +50,15 @@ app.get("/orders/:id", (req, res) => { /* req.params.id */ });
 - No such order: answer `404`.
 
 Both checks correct.
+
+## Topic 3: Middleware (done, 2026-12-11)
+
+Demo: `practice/phase_06/03_middleware.mjs`
+
+Middleware is a guard that runs between the request and the route. It either answers and stops the request, or calls `next()` to let it go ahead. If it does neither, the request hangs.
+
+- `app.use(fn)` runs for every request. `app.get(path, fn, handler)` runs it for that route only.
+- `401` = not logged in ("who are you?"). `403` = logged in but not allowed.
+- Being logged in is not enough for delete: check the role too, because a viewer is logged in as well.
+
+Both checks correct (the "why" for the role check was missing).
