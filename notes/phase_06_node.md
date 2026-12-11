@@ -1,0 +1,35 @@
+# Phase 6: Node.js and Express
+
+## Topic 1: Node event loop (done, 2026-12-11)
+
+Demo: `practice/phase_06/01_event_loop.mjs`
+
+**Idea:** Node runs your JavaScript with one waiter (one thread).
+
+- **Waiting** (database, API call, `await`): the waiter hands the order to the kitchen and stays free. Other users are not held up.
+- **Cooking** (a huge loop, heavy calculation): the waiter cooks personally. Every other user waits.
+
+Measured with 3 users at the same moment, 5 seconds of work each:
+
+| Work | User 1 | User 2 | User 3 |
+|---|---|---|---|
+| Heavy loop | 5 s | 10 s | 15 s |
+| Waiting | 5 s | 5 s | 5 s |
+
+Loop time on this laptop: 200 rounds 0.02 ms, 1 lakh 1 ms, 1 crore 18 ms, 100 crore 1.7 s. Everyday loops are fine.
+
+**FE and BE**
+
+- FE code runs on each user's own device. A heavy loop there freezes only that user's page.
+- BE code runs on one server shared by everyone. A heavy loop there makes everyone wait.
+- Normal requests need only milliseconds of JavaScript, so nobody notices the queue.
+
+**Where work belongs:** big data, secret data, or money → backend. Let the database filter and total. Never trust a total sent by the browser; calculate it again on the server.
+
+**Interview one-liners**
+
+- "Node is good for I/O because it does not wait idle: it starts the work and serves others until the result is ready."
+- "Node is weak for CPU-heavy work because one long calculation blocks the single JavaScript thread. Move it to a worker or a queue."
+- "`async` does not mean my code runs on many threads. It means waiting does not block."
+
+**Where I got stuck:** thought each user gets a separate server. Cleared with the one tea stall, many customers story and the 5/10/15 timing.
