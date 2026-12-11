@@ -62,3 +62,15 @@ Middleware is a guard that runs between the request and the route. It either ans
 - Being logged in is not enough for delete: check the role too, because a viewer is logged in as well.
 
 Both checks correct (the "why" for the role check was missing).
+
+## Topic 4: Validation (done, 2026-12-11)
+
+Demo: `practice/phase_06/04_validation.mjs`
+
+Check what the user sends before saving it.
+
+- `express.json()` is a middleware that puts the sent JSON in `req.body`.
+- `z.strictObject(...)` refuses wrong types and extra fields; answer `422`. A new record answers `201`.
+- Save `result.data`, never `req.body`. Otherwise someone can add `isPaid: true` and it gets saved (**mass assignment**).
+
+Both checks correct, with reasons. Mass assignment was "don't know" in Project 1 and is now clear.
