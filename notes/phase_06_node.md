@@ -188,3 +188,14 @@ A limiter is one more middleware, placed on the login route. Five wrong tries in
 - The count lives in the server's memory: lost on restart, and each server copy counts alone. A real app uses a shared store such as Redis. Behind a proxy, set "trust proxy", or every user looks like one IP.
 
 Check 1 correct (also named the bill). Check 2: first said the IP limiter would stop it (wrong), but proposed the right fix, counting per email.
+
+## Topic 13: Environment settings (done, 2026-12-12)
+
+Demo: `practice/phase_06/12_env.mjs`
+
+Secrets and settings come from the environment (a `.env` file that is never committed), not from the code. Check them with Zod when the server starts, and refuse to start if one is missing or wrong.
+
+- Failing at start means the deploy fails and the old working version keeps serving users. A silent wrong setting breaks logins later, in front of real users.
+- Error messages print the setting's name, never its value: logs are read by many people and tools, and the value would be the real secret.
+
+Both checks correct.
