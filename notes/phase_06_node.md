@@ -141,3 +141,18 @@ Every request says **what to do** (method) and **on what** (URL).
 - Success codes: `200` ok, `201` created.
 
 First tries wrote `deleteCustomer` / `/delete/7` (method as a function name, no thing named). Cleared by "4 fixed buttons plus what to press them on". Slip to remember: plural names and a leading `/`.
+
+## Topic 10: API tests (done, 2026-12-12)
+
+Demo: `practice/phase_06/09_orders_app.mjs` and `09_orders_app.test.mjs` (run `npm test` in that folder).
+
+A test is a robot customer. It sends requests to the API and checks the answers, every time, in half a second.
+
+- The app is built by a function and never calls `listen()`, so tests use it with supertest and no port.
+- Each test starts from fresh data (`beforeEach`).
+- Check the state as well as the status code: after `403`, is the order still there?
+- A test only catches what it checks. With the guards swapped, 3 of 5 tests failed, but the two viewer tests still passed (they only expected `403`). So write one test per rule and per situation.
+- Run the tests after each finished change, and before every commit and deploy.
+- OpsBoard example: a failing test caught the orders API sending cost price to every role.
+
+First reading of the topic ("what is it for?") did not land when shown as code. Cleared by the robot-checks-the-doors picture and breaking the guard order himself. Not yet answered: "check state, not only status" and "why fresh data for each test". Recheck both in Project 2.
