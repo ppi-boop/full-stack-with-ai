@@ -122,3 +122,22 @@ Two guards in a row: `checkToken` (who are you? `401`) then `onlyRole("admin")` 
 - Record "who deleted it" only after the delete has really happened.
 
 First guessed that the admin would still get through with the guards swapped. Cleared by running it and the "two guards and a name slip" story.
+
+## Topic 9: REST design (done, 2026-12-12)
+
+Every request says **what to do** (method) and **on what** (URL).
+
+| Job | Request |
+|---|---|
+| list orders | `GET /orders` |
+| one order | `GET /orders/5` |
+| new order | `POST /orders` |
+| change order | `PATCH /orders/5` |
+| remove order | `DELETE /orders/5` |
+
+- The method is one of a few fixed words, not a function name I invent. URLs hold the thing's name (plural) and its number, with no verb (`/orders/5`, not `/deleteOrder/5`).
+- Filters and pages go after `?`: `GET /orders?city=Surat&page=2`.
+- `GET` must never change anything. Browsers, chat-app previews and bots open `GET` links on their own. Express would let me write delete logic in a GET route; the rule is a promise to everyone who uses the web, not something Express enforces.
+- Success codes: `200` ok, `201` created.
+
+First tries wrote `deleteCustomer` / `/delete/7` (method as a function name, no thing named). Cleared by "4 fixed buttons plus what to press them on". Slip to remember: plural names and a leading `/`.
