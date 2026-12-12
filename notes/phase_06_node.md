@@ -175,3 +175,16 @@ Three files, three jobs, like a restaurant:
 - The caller decides what a refusal means. A night job that is refused on one order skips it and logs it, so the other orders are still done.
 
 Tried: repository was right at once. Said the service "does middleware work" (wrong: middleware is a guard on the request, the service holds rules) and "the request would stop" (not the real reason; the real reason is no `res` outside HTTP). The one-line "why" was missing on the last answer.
+
+## Topic 12: Rate limiting (done, 2026-12-12)
+
+Demo: `practice/phase_06/11_rate_limit.mjs`
+
+A limiter is one more middleware, placed on the login route. Five wrong tries in a minute, then `429 Too Many Requests` with a `Retry-After` time.
+
+- Without it a thief can guess passwords all day, and the flood of requests costs CPU (bcrypt is slow on purpose) and money.
+- Even the right password gets `429` while blocked: the server cannot tell the owner from the thief.
+- The default counts per IP address. 1000 thieves with one try each slip through. So also count per account (email), and use a gentle wait, not a hard lock, or a thief can lock out the real owner on purpose.
+- The count lives in the server's memory: lost on restart, and each server copy counts alone. A real app uses a shared store such as Redis. Behind a proxy, set "trust proxy", or every user looks like one IP.
+
+Check 1 correct (also named the bill). Check 2: first said the IP limiter would stop it (wrong), but proposed the right fix, counting per email.
