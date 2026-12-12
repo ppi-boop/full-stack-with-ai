@@ -199,3 +199,15 @@ Secrets and settings come from the environment (a `.env` file that is never comm
 - Error messages print the setting's name, never its value: logs are read by many people and tools, and the value would be the real secret.
 
 Both checks correct.
+
+## Topic 14: Logging (done, 2026-12-12)
+
+Demo: `practice/phase_06/13_logging.mjs`
+
+Logs are the server's CCTV: one JSON line per request with `requestId`, method, path, status and time. The user can quote the request id when they report a problem.
+
+- Never log passwords, tokens, cookies, request headers or the whole body. A stolen token lets someone act as the user without the password.
+- Log the path only. The query string can hold an email, a phone number or a reset token.
+- One `console.log(req.body)` leaves a password written in the log file for anyone who can read it.
+
+Both checks correct.
