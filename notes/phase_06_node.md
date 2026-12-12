@@ -156,3 +156,22 @@ A test is a robot customer. It sends requests to the API and checks the answers,
 - OpsBoard example: a failing test caught the orders API sending cost price to every role.
 
 First reading of the topic ("what is it for?") did not land when shown as code. Cleared by the robot-checks-the-doors picture and breaking the guard order himself. Not yet answered: "check state, not only status" and "why fresh data for each test". Recheck both in Project 2.
+
+## Topic 11: Project organization (done, 2026-12-12)
+
+Demo: `practice/phase_06/10_layers/` (run `npm test` in `practice/phase_06`).
+
+Three files, three jobs, like a restaurant:
+
+| Layer | Job | Knows about |
+|---|---|---|
+| Route (waiter) | read the request, write the answer, pick the status code | HTTP |
+| Service (chef) | the business rules ("a shipped order cannot be deleted") | rules only |
+| Repository (store room) | read and write the data, with the database's own queries | how data is stored |
+
+- Changing database (Map to PostgreSQL to MongoDB): only the repository changes. Its function names and what they return stay the same. One real change: database calls are async, so the service and route add `await`.
+- The service returns `{ ok: false, reason: "already_shipped" }` and never touches `req`, `res` or status codes. The route maps the reason to a status (`404`, `409`).
+- So the same rule also works from places with no HTTP: a night job, a script, a plain test of the service.
+- The caller decides what a refusal means. A night job that is refused on one order skips it and logs it, so the other orders are still done.
+
+Tried: repository was right at once. Said the service "does middleware work" (wrong: middleware is a guard on the request, the service holds rules) and "the request would stop" (not the real reason; the real reason is no `res` outside HTTP). The one-line "why" was missing on the last answer.
