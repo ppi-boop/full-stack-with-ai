@@ -223,3 +223,17 @@ CORS is the browser's rule, not a lock on the server. The server still sends the
 - Use an allow list of origins. `*` is fine only for public data. For a logged-in user's data, never use `*`, and never copy back whatever origin arrives while also allowing cookies.
 
 Check 1 correct, with the reason. Check 2: gave the safe case (public data, nothing secret); the dangerous case (a logged-in user's data) was added after.
+
+## Topic 16: Security headers and helmet (done, 2026-12-14)
+
+Demos: `practice/phase_06/15_headers.mjs` (table of headers) and `16_iframe_demo.mjs` (the one to use: open it in a browser).
+
+A header is a note the server sends with each answer, and the browser obeys it. `helmet()` adds a set of safe notes to every answer in one line.
+
+- `x-frame-options: SAMEORIGIN` (and `frame-ancestors 'self'`): another website cannot show my site inside its own page. Without it, a bad site can hide my "Delete my account" button under something else (clickjacking). With it, the browser itself refuses and shows an empty box.
+- `x-content-type-options: nosniff`: the browser does not guess a file's type.
+- `strict-transport-security`: use https only (ignored on plain http).
+- `x-powered-by` is removed, so a thief is not told the tool in use.
+- Headers are one layer. They never replace login, roles or validation.
+
+First reading (a table of headers) did not land: "did not understand helmet well". Cleared by the iframe demo with a screenshot of both cases. Both checks correct (the browser refused, not the server; helmet adds security headers). In Next.js the same headers go in `headers()` in `next.config.ts` (OpsBoard "Before deploying" step 3).
