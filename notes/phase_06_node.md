@@ -211,3 +211,15 @@ Logs are the server's CCTV: one JSON line per request with `requestId`, method, 
 - One `console.log(req.body)` leaves a password written in the log file for anyone who can read it.
 
 Both checks correct.
+
+## Topic 15: CORS (done, 2026-12-14)
+
+Demo: `practice/phase_06/14_cors.mjs`
+
+CORS is the browser's rule, not a lock on the server. The server still sends the answer to everybody. The browser only decides whether to hand it to the page that asked.
+
+- A page from a bad website cannot read the answer in a browser. curl, Postman or another server can, because there is no browser to stop them.
+- So CORS protects the user's browser, not the API. The API is protected by login, roles and validation.
+- Use an allow list of origins. `*` is fine only for public data. For a logged-in user's data, never use `*`, and never copy back whatever origin arrives while also allowing cookies.
+
+Check 1 correct, with the reason. Check 2: gave the safe case (public data, nothing secret); the dangerous case (a logged-in user's data) was added after.
