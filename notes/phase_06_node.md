@@ -237,3 +237,22 @@ A header is a note the server sends with each answer, and the browser obeys it. 
 - Headers are one layer. They never replace login, roles or validation.
 
 First reading (a table of headers) did not land: "did not understand helmet well". Cleared by the iframe demo with a screenshot of both cases. Both checks correct (the browser refused, not the server; helmet adds security headers). In Next.js the same headers go in `headers()` in `next.config.ts` (OpsBoard "Before deploying" step 3).
+
+## Topic 17: Next.js alone or a separate backend (done, 2026-12-15)
+
+Next.js can hold the frontend and the backend in one project (OpsBoard did). The code still runs in two places: Server Actions and route handlers on the server, buttons and forms in the browser. So everything from Phase 6 (validation, login, roles, rate limits, layers) applies inside Next.js too.
+
+Choose a separate backend (Express, FastAPI, NestJS) when:
+
+- more than one client uses the API (web, mobile, partners)
+- work must run on its own or for long: night jobs, long reports, WebSockets (serverless hosting is a pop-up stall: it opens per request and is time-limited; Express on a normal server is a tea stall that is always open)
+- a separate team deploys the backend
+- the business is big (orders, payments, stock) and needs clear modules and a versioned API
+- a Python AI side will share the same API (Phase 9 onwards)
+- database connections matter: many serverless functions can open too many
+
+Stay with route handlers and Server Actions for a small product with one team and one client. A middle path is a BFF: Next.js calls a separate API through a thin server-side layer.
+
+Interview line: "Route handlers are enough for a small single-client app. I move to a separate backend for several clients, long-running work or a separate team."
+
+Slip: first said a job to send the menu to everyone each morning needs the always-open server "because there are many people". Many people is not the problem (serverless adds copies for that). The real reason is that nobody triggers a scheduled job. The short 0.1 second job was answered correctly. Needed a one-idea restart (tea stall and pop-up stall) after the first lesson had four new words at once.
