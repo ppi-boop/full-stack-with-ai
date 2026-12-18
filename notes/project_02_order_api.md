@@ -62,3 +62,22 @@ To recheck in M2 and M5: one connection per transaction; the server never trusts
 | Staff user hits an admin route | 403, logged in but no permission | correct |
 
 Recurring gap: the one-line "because" is often missing. Recheck in M3: 401 against 403, and the guard order (`authenticate` first, then the role check).
+
+## M3: roles and products (built 2026-12-18, commit `987766f` in order-api)
+
+- Order on a protected route: `authenticate` (who are you, 401) -> `requireRole` (may you, 403) -> body check (422). A staff user with a broken body gets 403, so the 422 field hints are not shown to someone who may not call the route anyway.
+- `requireRole` fails closed: if nobody is logged in (`req.user` missing, for example `authenticate` was forgotten) it answers 401, so a mistake locks people out instead of letting them in. It also refuses to be created with a typo like `"admn"`.
+- Money is a whole number (`priceCents: 12900` is 129.00). Product rules live in the app (clear 422 messages) and in the database (`CHECK`), so a missed app check is still stopped, though the client then sees a plain 500.
+- Admins are made only by `npm run create-admin` (typed hidden password, run on the server). No endpoint creates an admin, and register accepts no role.
+- A repository must be safe on its own: the update builds column names only from a fixed list. A test calls the repository directly because the routes' strict schema hid this gap.
+- 159 tests; 20 deliberate breaks each made a test fail.
+
+## Review gate (M3, 2026-12-18)
+
+| Question | Answer | Result |
+|---|---|---|
+| Staff with a broken body gets 403, not 422 | "role is checked first" | correct (the reason beyond order: no field hints for someone who may not call it) |
+| `authenticate` removed from the products router | 401, "the token is checked and the role comes from the user id" | 401 right, reason wrong: without `authenticate` nobody reads the token, so even an admin with a good token gets 401 (the guard fails closed) |
+| `stock: -5` | "three checks: FE, BE, then the database" | idea right (database is the last line); missing: the app answers 422 first, and if the app check is missed the database error reaches the client as a plain 500 |
+
+Recheck in M4: the guard order, and "what does the client see when only the database stops it".
