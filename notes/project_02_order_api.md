@@ -31,3 +31,34 @@ Repo: `/Users/tagline/Documents/order-api` (own git, local only). Trimmed plan (
 Questions asked after the gate: do all tables need files (one file per change), where is a table created (it lives in the database server, but its SQL is kept in migration files in the code), what is a pool for (shown with timings).
 
 To recheck in M2 and M5: one connection per transaction; the server never trusts an id or a value sent by the client.
+
+## Migrations (doubts answered 2026-12-17 and 2026-12-18)
+
+- Flow: write a migration file, run `npm run migrate`, then `npm run dev`. `migrate` and `dev` are separate programs; starting the server never changes a table (nothing in `src/` mentions migrations).
+- `migrate` does three things: list the files in `migrations/`, read the names saved in the `pgmigrations` table, run only the files whose name is not saved yet. It never reads what is inside a file that already ran, so editing an old file changes nothing in the database (shown with a 20-line copy of the logic).
+- To change a table that has data, add a NEW file with `ALTER TABLE ... ADD COLUMN`. The old rows stay and get `NULL`, or the `DEFAULT`. `ADD COLUMN x NOT NULL` with no default fails when rows already exist (shown).
+- Compare MongoDB: there a field appears on the first write and old documents keep the old shape. In PostgreSQL one `ALTER TABLE` changes every row, and the rules live inside the database.
+- Request id: the server makes it, puts it in the `x-request-id` header, in the error body and in the log line, so a customer can quote it and we find the log. An id sent by the client is ignored.
+
+## M2: register, login, token (built 2026-12-18, commit `f68a6e3` in order-api)
+
+- Register always makes a `staff` user. The schema is `strictObject`, so a `role` in the body is a 422 (mass assignment).
+- Login gives one fixed 401 for wrong email, wrong password and a switched-off account. An unknown email still runs one full bcrypt check against a decoy hash (255 ms against 254 ms at cost 12).
+- The token is HS256 and holds only the user id, issuer, audience and expiry (15 minutes). It can be read by anyone, so it never holds a secret. It cannot be edited: a changed payload or a token signed with another secret fails the signature check (401).
+- `authenticate` reads the user from the database on every request, so a switched-off account or a new role works at once. Cost: one query per request, and a database that is down means 500 even for a good token.
+- If `JWT_SECRET` leaks, anyone can sign a token for any user id. Fix: change the secret; everybody logs in again.
+- Not built, on purpose: login attempt limit (M5), logout and refresh tokens, mail confirmation. A DB password was printed once by a script error and rotated.
+- 100 tests; 17 deliberate breaks each made a test fail (two of my own break scripts were wrong and were fixed).
+
+## Review gate (M2, 2026-12-18)
+
+| Question | Answer | Result |
+|---|---|---|
+| Why the role is not in the token | "the user can put a wrong role" | wrong: a signed token cannot be edited. Real reason: role and account state change after the token is made |
+| Bug: no `is_active` check in `authenticate` | don't get | explained with a demo (token still valid after the account is switched off) |
+| Prediction: a token signed without the real secret | 401 and the FE logs out | 401 right; the missing "because the signature does not match" was added; logging out is the FE's job |
+| If `JWT_SECRET` leaks | "match a random token with the secret" | half: the attacker signs his own token. Fix: change the secret |
+| Why no password in a token | anyone can decode it | correct |
+| Staff user hits an admin route | 403, logged in but no permission | correct |
+
+Recurring gap: the one-line "because" is often missing. Recheck in M3: 401 against 403, and the guard order (`authenticate` first, then the role check).
