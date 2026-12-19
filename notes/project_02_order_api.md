@@ -81,3 +81,26 @@ Recurring gap: the one-line "because" is often missing. Recheck in M3: 401 again
 | `stock: -5` | "three checks: FE, BE, then the database" | idea right (database is the last line); missing: the app answers 422 first, and if the app check is missed the database error reaches the client as a plain 500 |
 
 Recheck in M4: the guard order, and "what does the client see when only the database stops it".
+
+## M4 and M5 (README numbering): customers, orders and stock (built 2026-12-19, commit `a8cdc59` in order-api)
+
+- Placing an order is ONE transaction: lock the product rows (`SELECT ... FOR UPDATE`, sorted by id), check the stock, lower it, save the order and its lines. Any failure rolls back all of it, so there is never "stock lowered but no order" or "order saved but stock not lowered".
+- Row lock: a second order for the same product waits, then sees the new stock. Two people ordering the last unit: one gets 201, the other 409 `INSUFFICIENT_STOCK` (with requested and available). 20 parallel real requests for 5 units gave 5 orders and 15 refusals, stock 0, no server errors.
+- Inside a transaction every query uses `db`, the transaction's one connection, never `pool`. Using `pool` inside made a test hang until it timed out: the lock is held by the transaction's connection, and the pool's connection waits for that lock while the transaction waits for the pool's query.
+- Lock order: products are locked in id order so two orders that list the same products in opposite order cannot deadlock. Locking one by one in the client's order was a real bug that a test caught.
+- The server works out price and total from the locked rows. The client sends only the customer and the lines (a strict schema). The order keeps the price of that moment. The owner comes from the token.
+- Object-level rule: staff see only their own orders; another person's order answers 404 (the same as a missing one), not 403, so existence is not confirmed.
+- RESTRICT foreign keys: a product in an order cannot be deleted (409). The database reports ON DELETE RESTRICT as code 23001, not 23503 (found by reading the real code, after a wrong guess).
+- Not built: idempotency key (same order sent twice makes two orders), cancel, edit, returns. 198 tests.
+
+## Review gate (M4, 2026-12-19)
+
+| Question | Answer | Result |
+|---|---|---|
+| Why stock lowering and order saving are one transaction | "if an issue comes in the order we can roll back and fix the stock" | right idea; the missing "because": otherwise stock lost without an order, or an order without lowered stock. The rollback is automatic |
+| `pool.query` inside the transaction | don't get | explained with a bank-counter picture and a real hang (test timed out) |
+| Two staff order the last unit | "one gets the order, the other sees an error" | right; add 201 and 409 and the row lock as the reason |
+| Which one inside a transaction: pool or db | "DB" | right (the transaction's connection), the "because" is missing |
+| Failure after the stock was lowered | "rolls back, the stock goes up again" | right |
+
+Recurring gap: the "because". The earlier recheck items (one connection per transaction, never trust a client value) are now answered.
