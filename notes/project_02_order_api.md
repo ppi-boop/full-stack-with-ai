@@ -104,3 +104,25 @@ Recheck in M4: the guard order, and "what does the client see when only the data
 | Failure after the stock was lowered | "rolls back, the stock goes up again" | right |
 
 Recurring gap: the "because". The earlier recheck items (one connection per transaction, never trust a client value) are now answered.
+
+## Last milestone: pages, filters, rate limits, CORS (built 2026-12-21, commit `1c27caa` in order-api)
+
+- Lists take `page`, `limit` (max 100), `search`, `inStock`, `sort`, and for orders `customerId`, `from`, `to`. A query string is checked like a body: unknown names, bad values and sort names that are not on a fixed list answer 422. The sort column and ASC/DESC come from fixed lists; values go in as parameters; `%`, `_` and `\` in a search are escaped. The id at the end of `ORDER BY` keeps pages stable; no test can show its absence on a small table.
+- Rate limits (in this process's memory): whole API per IP, register per IP, login per IP and per email, failed attempts only. The health check is never limited. A per-email limit lets someone lock out another person's login for one window on purpose.
+- `TRUST_PROXY_HOPS`: with 0 the X-Forwarded-For header is ignored, so nobody can fake an IP. Behind a real proxy it must be set (1 for one proxy), otherwise everybody shares the proxy's IP and one attacker's failures block honest people (shown: honest visitor got 429 with 0, 401 with 1). The rate-limit library prints its own warning when it sees the header with trust proxy off.
+- CORS: exact origins from `CORS_ORIGINS`, no `*`, no credentials. It tells the BROWSER whether a page from another site may read an answer. It is not a lock: curl and Postman ignore it, and a simple request still reaches the server. For a request with an Authorization header and JSON the browser first sends a preflight (OPTIONS); with no permission the real request is not sent.
+- 291 tests; 28 deliberate breaks, 27 caught. `npm audit`: 0. Real server checked: CORS headers, pages, a login lockout (12 wrong passwords, then the right one gave 429 with Retry-After).
+
+## Review gate (last milestone, 2026-12-21)
+
+| Question | Answer | Result |
+|---|---|---|
+| Why only failed logins use up the login allowance | "people who typed the right username and password must be able to log in" | half: right idea. The limit exists to stop guessing, and guesses are failures; an honest person with a good password must not lose their allowance |
+| Proxy in front but `TRUST_PROXY_HOPS=0` | don't know | explained with a demo: everybody shares the proxy's IP, so an attacker's failures block honest users |
+| A request from `https://evil.example` when only `https://app.example.com` is allowed | misread the question ("what if CORS is set for evil.example") | not answered; explained: a simple request still reaches the server, the browser hides the answer; with an Authorization header the preflight gets no permission and the browser does not send the real request; curl ignores CORS either way |
+
+Recurring gap: reading the question's setup carefully, and the "because".
+
+## Project 2 closed (2026-12-21)
+
+Order API is finished as a local project: login, roles, products, customers, orders and stock in one transaction, pages and filters, rate limits, CORS. Not done: deployment, HTTPS, backups, shared rate-limit store, refresh tokens, idempotency keys, CI, GitHub. Next in the plan: Postgres and pgvector basics (to 10 January), then the TypeScript RAG project.
