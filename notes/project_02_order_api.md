@@ -126,3 +126,13 @@ Recurring gap: reading the question's setup carefully, and the "because".
 ## Project 2 closed (2026-12-21)
 
 Order API is finished as a local project: login, roles, products, customers, orders and stock in one transaction, pages and filters, rate limits, CORS. Not done: deployment, HTTPS, backups, shared rate-limit store, refresh tokens, idempotency keys, CI, GitHub. Next in the plan: Postgres and pgvector basics (to 10 January), then the TypeScript RAG project.
+
+## Doubts after the last gate: login limit, CORS, Postman (2026-12-21)
+
+- After the login limit is reached, even the RIGHT password gets 429 until the window ends (shown on the real server, with `Retry-After`). Why: the server cannot tell the owner from a guesser; if a right password got through, the limit would only slow wrong guesses and the guesser would still learn right from wrong. Like an ATM card after 3 wrong PINs. Price: a real user may wait up to 15 minutes.
+- Only failed logins use up the allowance, because guessing is failing; honest logins must not lock a person out.
+- `Origin` is the address of the PAGE that sends the request (written by the browser, not by the page's JavaScript), not the bank's address. The server answers every request; CORS is one response header, `Access-Control-Allow-Origin`, sent only for allowed websites. The browser compares it with the page's address and gives the page's JavaScript the answer only if they match. A missing header is the same as "not allowed" (guest list: no list means no entry). Data arrives at the user's BROWSER, never at the attacker's computer; the attacker only wrote JavaScript that runs inside it.
+- The browser cannot know the permission before the answer. A simple request is sent first and the answer is withheld (so the action may still happen, which is why cookie sites also need SameSite cookies and CSRF tokens). A request with an Authorization header or JSON first sends a preflight (OPTIONS); with no permission the real request is never sent.
+- Postman and curl do not enforce CORS (no Origin header unless typed by hand). Anyone can call any reachable API; what protects it is the server: token (401), role (403), ownership (404), input check (422), rate limit (429). Hiding a button in the front end is not security.
+- Authentication (who are you, 401) is not authorization (may you, 403): a staff user with a valid token calling `DELETE /v1/products/:id` gets 403 and the product stays.
+- Own answers: "a token that is right means delete works" (wrong, mixed up the two checks); "staff gets the product list" (right); after explanation understood that the role decides.
