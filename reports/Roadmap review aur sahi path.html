@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<title>Roadmap Review aur Sahi Path</title>
+<style>
+  @page {
+    size: A4;
+    margin: 16mm 15mm 18mm 15mm;
+    @bottom-center { content: counter(page); font: 9pt -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif; color: #666666; }
+  }
+  :root {
+    --surface: #ffffff;
+    --text: #191919;
+    --text-2: #666666;
+    --line: #d9dde2;
+    --soft: #f4f6f8;
+    --ink: #12355b;
+    --series-1: #257de0;
+  }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html, body { margin: 0; padding: 0; background: var(--surface); }
+  body { font: 10.5pt/1.55 -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif; color: var(--text); }
+  p { margin: 6px 0; }
+  a { color: #1b5fb0; text-decoration: none; }
+
+  /* Title block */
+  .title { border-bottom: 3px solid var(--ink); padding-bottom: 10px; margin-bottom: 12px; }
+  .title h1 { font-size: 25pt; line-height: 1.15; margin: 0 0 4px; color: var(--ink); letter-spacing: -0.2px; }
+  .title .sub { font-size: 12pt; color: var(--text); margin: 0; }
+  .title .meta { font-size: 9pt; color: var(--text-2); margin-top: 6px; }
+
+  h2 { font-size: 15.5pt; line-height: 1.25; color: var(--ink); margin: 22px 0 6px; padding-top: 6px; border-top: 1px solid var(--line); break-after: avoid; }
+  h2 .n { display: inline-block; min-width: 26px; height: 26px; line-height: 26px; text-align: center; background: var(--ink); color: #fff; border-radius: 13px; font-size: 11pt; margin-right: 8px; padding: 0 6px; vertical-align: 2px; }
+  h3 { font-size: 11.5pt; margin: 14px 0 4px; color: var(--text); break-after: avoid; }
+  .newpage { break-before: page; border-top: none; margin-top: 0; padding-top: 0; }
+
+  ul, ol { margin: 5px 0 8px; padding-left: 20px; }
+  li { margin: 3px 0; }
+  .small { font-size: 9pt; color: var(--text-2); }
+  .src { font-size: 8.5pt; color: var(--text-2); }
+
+  /* Boxes */
+  .box { background: var(--soft); border-left: 4px solid var(--ink); padding: 9px 13px; margin: 10px 0; border-radius: 0 6px 6px 0; break-inside: avoid; }
+  .box .lab { font-size: 8.5pt; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: var(--ink); margin-bottom: 2px; }
+  .box.eg { background: #fff8e6; border-left-color: #b7791f; }
+  .box.eg .lab { color: #8a5a12; }
+  .box.warn { background: #fdeeee; border-left-color: #b3261e; }
+  .box.warn .lab { color: #8f1d17; }
+  .box.do { background: #eaf6ee; border-left-color: #1e7a3c; }
+  .box.do .lab { color: #17602f; }
+  .box p:first-of-type { margin-top: 2px; }
+  .box p:last-child, .box ul:last-child, .box ol:last-child { margin-bottom: 2px; }
+
+  /* Summary grid */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; }
+  .card { border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; break-inside: avoid; }
+  .card .k { font-weight: 700; color: var(--ink); }
+  .card h3 { margin-top: 0; }
+  .num { display: inline-block; width: 20px; height: 20px; line-height: 20px; text-align: center; border-radius: 10px; background: var(--ink); color: #fff; font-size: 9pt; font-weight: 700; margin-right: 6px; }
+
+  /* Tables */
+  table { border-collapse: collapse; width: 100%; margin: 8px 0 12px; font-size: 9.3pt; }
+  thead { display: table-header-group; }
+  th { text-align: left; background: var(--ink); color: #fff; padding: 6px 8px; font-weight: 600; vertical-align: bottom; }
+  td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr { break-inside: avoid; }
+  table.keep { break-inside: avoid; }
+  tbody tr:nth-child(even) td { background: #fafbfc; }
+  td.c { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+  /* Verdict tags: a word always carries the meaning, colour only supports it */
+  .tag { display: inline-block; font-size: 8.3pt; font-weight: 700; padding: 1px 7px; border-radius: 9px; white-space: nowrap; border: 1px solid transparent; }
+  .t-ok   { background: #eaf6ee; color: #17602f; border-color: #b9dfc5; }
+  .t-late { background: #fff3d6; color: #7a4f0b; border-color: #ecd08a; }
+  .t-low  { background: #eef0f2; color: #444b53; border-color: #cfd4da; }
+  .t-bad  { background: #fdeeee; color: #8f1d17; border-color: #efc0bd; }
+
+  /* Charts: one series, one hue, value at the bar tip, text in text colours */
+  .chart { margin: 10px 0 12px; break-inside: avoid; }
+  .chart .ct { font-weight: 700; font-size: 10.5pt; }
+  .chart .cs { color: var(--text-2); font-size: 8.5pt; margin-bottom: 7px; }
+  .rows { border-left: 1px solid #b9c0c8; margin-left: var(--lw, 170px); }
+  .row { position: relative; height: 19px; display: flex; align-items: center; }
+  .row .l { position: absolute; right: 100%; margin-right: 9px; width: var(--lw, 170px); text-align: right; font-size: 9pt; color: var(--text); white-space: nowrap; }
+  .row .b { height: 13px; background: var(--series-1); border-radius: 0 4px 4px 0; width: calc((100% - 46px) * var(--v) / 100); min-width: 2px; }
+  .row .v { font-size: 9pt; margin-left: 6px; color: var(--text); font-variant-numeric: tabular-nums; }
+  .chart .cn { font-size: 9.3pt; margin-top: 7px; }
+  .chart2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; break-inside: avoid; }
+
+  /* Big numbers row */
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 8px 0 10px; break-inside: avoid; }
+  .stat { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+  .stat .sl { font-size: 8.8pt; color: var(--text-2); }
+  .stat .sv { font-size: 19pt; font-weight: 700; line-height: 1.2; color: var(--text); font-variant-numeric: tabular-nums; }
+  .stat .sn { font-size: 8.5pt; color: var(--text-2); }
+
+  /* Checklist */
+  .cb { display: inline-block; width: 11px; height: 11px; border: 1.4px solid #444b53; border-radius: 2px; margin-right: 7px; vertical-align: -1px; }
+  ul.check { list-style: none; padding-left: 2px; }
+  ul.check li { padding-left: 20px; text-indent: -20px; }
+  .plan td:first-child { white-space: nowrap; font-weight: 700; color: var(--ink); }
+  .plan td ul { margin: 0; }
+
+  dl { margin: 6px 0; }
+  dt { font-weight: 700; color: var(--ink); margin-top: 7px; }
+  dd { margin: 0 0 2px 0; }
+  .cols { columns: 2; column-gap: 22px; }
+  .cols > div { break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<div class="title">
+  <h1>Roadmap Review aur Sahi Path</h1>
+  <p class="sub">Full-Stack se AI Engineer: honest review, market research, corrected plan, aur FDE comparison</p>
+  <div class="meta">Tareekh: 22 December 2026 &nbsp;·&nbsp; Market data: July se December 2026 ki job postings aur reports &nbsp;·&nbsp; Isme job ya salary ka koi vaada nahi hai</div>
+</div>
+
+<div class="box">
+  <div class="lab">1 minute me pura jawab</div>
+  <p><strong>Tumhare roadmap ke topics zyadatar sahi hain. Lekin plan jaisa abhi hai, waise AI job nahi dilayega.</strong> Char cheezein rok rahi hain:</p>
+  <ol>
+    <li><strong>Order galat hai.</strong> AI wala kaam roadmap me job hunt ke baad aata hai.</li>
+    <li><strong>Public proof zero hai.</strong> Dono projects sirf laptop par hain.</li>
+    <li><strong>Code AI likhta hai, tum nahi.</strong> Interview me khud likhna aur debug karna padega.</li>
+    <li><strong>Python plan se hat gaya hai.</strong> AI jobs me Python sabse zyada maanga jaata hai.</li>
+  </ol>
+  <p><strong>Pehla target:</strong> full-stack job jisme AI features banane ho, kisi chhoti product company ya startup me. "AI Engineer" title doosra aur mushkil target hai. FDE baad ka target hai.</p>
+  <p><strong>Is hafte ka kaam:</strong> dono bane hue projects online daalo. Isme nayi padhai zero hai.</p>
+  <p><strong>Tumhare do faisle (22 December):</strong> Python aur FastAPI job hunt se pehle. Generative AI, RAG aur agentic AI bhi interview se pehle. Section 8 ka plan isi hisaab se bana hai.</p>
+</div>
+
+<p class="small"><strong>Maine kya maana hai:</strong> tumhara experience lagbhag 1 saal hai. Tumhari degree aur current salary mujhe nahi pata. Agar inme se kuch alag hai to advice thodi badlegi (section 9 dekho).</p>
+
+<h3>Is document me kya hai</h3>
+<div class="cols small">
+  <div>1. Verdict: kya achha, kya kharab</div>
+  <div>2. Market kya bol raha hai (numbers ke saath)</div>
+  <div>3. Roadmap ka har phase: sahi ya nahi</div>
+  <div>4. Char bade gaps aur unka fix</div>
+  <div>5. Handbook me kya purana ho gaya</div>
+  <div>6. Kahan time mat lagao</div>
+  <div>7. Shortcut plan ki 3 galtiyan</div>
+  <div>8. Sahi path: hafte-dar-hafte plan</div>
+  <div>9. Honest odds aur jo pata nahi</div>
+  <div>10. FDE: ye path uske liye kaisa hai</div>
+  <div>11. Mushkil shabdon ka matlab</div>
+  <div>12. Numbers kahan se aaye</div>
+</div>
+
+<!-- ===================================================== 1 -->
+<h2 class="newpage"><span class="n">1</span>Verdict: topics sahi, order galat, proof zero</h2>
+
+<div class="box eg">
+  <div class="lab">Pehle ek example</div>
+  <p>Socho ek cook ne ghar par do bahut achhi dishes banayi. Lekin restaurant ke maalik ne ek bhi chakhi nahi. Maalik ke liye woh cook abhi bhi "naya" hai. Tumhare do projects wahi dishes hain: bane hain, achhe hain, par kisi employer ne dekhe nahi.</p>
+</div>
+
+<div class="grid2">
+  <div class="card">
+    <h3>Kya achha hai</h3>
+    <ul>
+      <li><strong>Topic list sahi hai.</strong> React, TypeScript, Node aur SQL full-stack jobs me maange jaate hain. Python, RAG, agents, MCP aur evals AI jobs me.</li>
+      <li><strong>Jo baad ke liye rakha, woh sahi rakha.</strong> Kubernetes, fine-tuning, multi-agent aur microservices abhi zaroori nahi.</li>
+      <li><strong>Dono projects me asli depth hai:</strong> login session, roles, transactions, rate limiting, tests.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Kya kharab hai</h3>
+    <ul>
+      <li><strong>Week 9–10 me sirf Phase 0–6 hue hain.</strong> Ye sab tumhari current job ke kareeb ka kaam hai. Market isko "baseline" maanta hai, yaani jo sabko aana hi chahiye.</li>
+      <li><strong>Dono projects sirf laptop par hain.</strong> GitHub par nahi, live link nahi. Employer ke liye ye exist hi nahi karte.</li>
+      <li><strong>Code AI ne likha, tumne review kiya.</strong> Mera diya 9.5/10 market ka signal nahi hai.</li>
+    </ul>
+  </div>
+</div>
+
+<h3>"Bahut skills ab kaam ki nahi hain": ye aadha sach hai</h3>
+<table class="keep">
+  <thead><tr><th style="width:50%">Jiski value gir rahi hai</th><th>Jiski value badh rahi hai</th></tr></thead>
+  <tbody>
+    <tr>
+      <td>Jaani-pehchani stack me naya code likhna. 67% developers ye kaam AI ko dete hain. <span class="src">(Stack Overflow 2026)</span></td>
+      <td>Code review. US ki entry-level postings me ye 8% se 16% ho gaya (2020 se 2025). <span class="src">(Burning Glass Institute)</span></td>
+    </tr>
+    <tr>
+      <td>Sirf-frontend roles. 2022 se engineering roles me inka hissa lagbhag 25% kam hua. <span class="src">(SignalFire)</span></td>
+      <td>CI/CD (12% se 19%), AI ke output ko check aur debug karna, system design, security.</td>
+    </tr>
+  </tbody>
+</table>
+<p><strong>Seedhi baat:</strong> typing sasti ho gayi hai. Samajh sasti nahi hui. Aur ab tak ka evidence kehta hai ki samajh tab banti hai jab kuch kaam tum khud karte ho.</p>
+
+<!-- ===================================================== 2 -->
+<h2><span class="n">2</span>Market kya bol raha hai</h2>
+
+<h3>2.1 India: AI roles badh rahe hain, junior ka darwaza chhota hai</h3>
+<div class="stats">
+  <div class="stat"><div class="sl">AI / ML roles</div><div class="sv">+20%</div><div class="sn">Naukri, Oct–Nov 2026, saal-dar-saal</div></div>
+  <div class="stat"><div class="sl">IT / software services</div><div class="sv">−5%</div><div class="sn">Naukri, wahi report</div></div>
+  <div class="stat"><div class="sl">0–3 saal wale roles</div><div class="sv">−0.5%</div><div class="sn">Naukri, wahi report</div></div>
+</div>
+<p>Indeed India par software development postings October 2026 tak ke 3 mahino me 12% giri. <strong>Matlab:</strong> AI me growth asli hai, lekin zyadatar tumhare experience se upar ke logon ke liye hai.</p>
+
+<div class="chart" style="--lw: 178px;">
+  <div class="ct">Experience sabse pehla gate hai</div>
+  <div class="cs">269 Indian job postings me se kitne percent. Source: Cutshort, 3 July se 18 December 2026.</div>
+  <div class="rows">
+    <div class="row" style="--v:78"><span class="l">3 saal ya zyada zaroori</span><span class="b"></span><span class="v">78%</span></div>
+    <div class="row" style="--v:22"><span class="l">2 saal ya kam chalega</span><span class="b"></span><span class="v">22%</span></div>
+    <div class="row" style="--v:11"><span class="l">1 saal ya kam chalega</span><span class="b"></span><span class="v">11%</span></div>
+  </div>
+  <div class="cn"><strong>Kaise padhe:</strong> 1 saal ke experience par 10 me se lagbhag 1 posting tumhare liye hai. 2 saal par 5 me se 1. ("1 saal ya kam" wali postings "2 saal ya kam" ke andar hi gini hui hain.)</div>
+</div>
+
+<h3>2.2 Do alag tarah ki jobs hain, aur dono ki list alag hai</h3>
+<div class="chart2">
+  <div class="chart" style="--lw: 118px;">
+    <div class="ct">"AI" title wali postings</div>
+    <div class="cs">97 postings me se kitne percent me ye skill likhi hai</div>
+    <div class="rows">
+      <div class="row" style="--v:78"><span class="l">Python</span><span class="b"></span><span class="v">78%</span></div>
+      <div class="row" style="--v:77"><span class="l">Agents</span><span class="b"></span><span class="v">77%</span></div>
+      <div class="row" style="--v:58"><span class="l">SQL</span><span class="b"></span><span class="v">58%</span></div>
+      <div class="row" style="--v:55"><span class="l">RAG</span><span class="b"></span><span class="v">55%</span></div>
+      <div class="row" style="--v:39"><span class="l">Vector database</span><span class="b"></span><span class="v">39%</span></div>
+      <div class="row" style="--v:34"><span class="l">Evals</span><span class="b"></span><span class="v">34%</span></div>
+      <div class="row" style="--v:32"><span class="l">Docker</span><span class="b"></span><span class="v">32%</span></div>
+      <div class="row" style="--v:27"><span class="l">React</span><span class="b"></span><span class="v">27%</span></div>
+      <div class="row" style="--v:24"><span class="l">FastAPI</span><span class="b"></span><span class="v">24%</span></div>
+      <div class="row" style="--v:16"><span class="l">MCP</span><span class="b"></span><span class="v">16%</span></div>
+    </div>
+  </div>
+  <div class="chart" style="--lw: 118px;">
+    <div class="ct">"Full-stack" wali postings</div>
+    <div class="cs">106 postings me se kitne percent me ye skill likhi hai</div>
+    <div class="rows">
+      <div class="row" style="--v:84"><span class="l">React</span><span class="b"></span><span class="v">84%</span></div>
+      <div class="row" style="--v:67"><span class="l">SQL</span><span class="b"></span><span class="v">67%</span></div>
+      <div class="row" style="--v:55"><span class="l">TypeScript</span><span class="b"></span><span class="v">55%</span></div>
+      <div class="row" style="--v:53"><span class="l">Node.js</span><span class="b"></span><span class="v">53%</span></div>
+      <div class="row" style="--v:44"><span class="l">PostgreSQL</span><span class="b"></span><span class="v">44%</span></div>
+      <div class="row" style="--v:30"><span class="l">Python</span><span class="b"></span><span class="v">30%</span></div>
+      <div class="row" style="--v:28"><span class="l">Next.js</span><span class="b"></span><span class="v">28%</span></div>
+      <div class="row" style="--v:28"><span class="l">LLM ka koi bhi zikr</span><span class="b"></span><span class="v">28%</span></div>
+      <div class="row" style="--v:15"><span class="l">Agents</span><span class="b"></span><span class="v">15%</span></div>
+      <div class="row" style="--v:4"><span class="l">RAG</span><span class="b"></span><span class="v">4%</span></div>
+    </div>
+  </div>
+</div>
+<p><strong>Kaise padhe:</strong> full-stack jobs abhi bhi zyadatar plain web jobs hain. AI jobs ki list alag hai, aur usme Python sabse upar hai. Tumhara target wahan hai jahan dono milti hain: React aur Node ka experience, saath me ek asli AI project.</p>
+<p><strong>Python ke baare me seedha number:</strong> 97 AI postings me se 51% me Python hai aur JavaScript ya TypeScript ka naam hi nahi. 28% me dono hain. Sirf 13% Node/TypeScript wali hain bina Python ke, aur woh zyadatar senior roles hain.</p>
+
+<h3>2.3 Junior AI postings kya maangti hain</h3>
+<p>Sample me 17 AI postings 2 saal ya kam experience leti hain. Unme: Python 82%, RAG 71%, SQL 71%, agents 65%, vector database 53%, degree 71%. DSA ek me bhi nahi likha. 5 ne GitHub, portfolio ya khud ka banaya project maanga.</p>
+<div class="box">
+  <div class="lab">Surat ka ek asli example</div>
+  <p>Surat ki ek product company (OptimumBrew) ne AI Engineer, 1–3 saal ke liye likha: <em>"Must have built at least one AI-powered application, automation, or personal project using LLMs or AI APIs."</em> JavaScript, TypeScript ya Python, koi bhi chalega. Model training ka experience nahi chahiye. Ye posting 5 August 2026 ki hai aur ab band ho sakti hai, lekin isse pata chalta hai ki local match kaisa dikhta hai.</p>
+</div>
+
+<h3>2.4 Jagah aur pay</h3>
+<table class="keep">
+  <thead><tr><th>Sheher</th><th>"AI Engineer" listings</th><th>"Full Stack Developer" listings</th></tr></thead>
+  <tbody>
+    <tr><td>Surat</td><td class="c">4</td><td class="c">10</td></tr>
+    <tr><td>Ahmedabad</td><td class="c">139</td><td class="c">172</td></tr>
+    <tr><td>Bengaluru</td><td class="c">5,000+</td><td class="c">5,000+</td></tr>
+  </tbody>
+</table>
+<p class="src">LinkedIn, pichhle 30 din, 22 December 2026 ko dekha gaya. Chhoti local companies jo referral se hire karti hain, isme kam ginti hain.</p>
+<p><strong>Sirf Surat me dhundhoge to kaam nahi banega.</strong> Teen jagah ek saath dhundho: Surat aur Ahmedabad ki product companies, metro ke startups, aur India-remote roles.</p>
+<table class="keep">
+  <thead><tr><th>Kahan</th><th>0–1 saal</th><th>Lagbhag 2 saal</th></tr></thead>
+  <tbody>
+    <tr><td>Metro, office se</td><td class="c">₹3–7 lakh</td><td class="c">₹8–15 lakh</td></tr>
+    <tr><td>Remote-only junior</td><td class="c">₹2–5 lakh</td><td class="c">₹4.5–8 lakh</td></tr>
+    <tr><td>Gujarat ki services companies</td><td colspan="2">Zyadatar ₹6 lakh se kam, lagbhag 4 saal tak</td></tr>
+  </tbody>
+</table>
+<p class="src">Ye postings par dikhaya gaya pay hai, offer nahi. "GenAI developer, 0–2 saal, ₹11.2 lakh" wala mashhoor figure badi companies ka hai; meri reading me woh aam junior ka nahi hai. Dollar me pay karne wale saare remote roles 3+ saal maangte hain.</p>
+
+<h3>2.5 Interview kaisa hota hai</h3>
+<ul>
+  <li>Jahan process likha hai, wahan pattern ye hai: screening, phir ek practical task, phir us task ya tumhare projects par technical baat-cheet.</li>
+  <li>62% companies technical interview me AI tools ban karti hain. <span class="src">(Karat, global survey, 400 engineering leaders)</span></li>
+  <li>India ke interview formats ka koi bada data nahi mila, to ye tasveer sirf postings se bani hai.</li>
+</ul>
+
+<h3>2.6 Bahar ka market: ye disha hai, 2027 ka target nahi</h3>
+<p>82 companies ki 258 AI application postings (zyadatar US) me sirf 2% junior hain. Jin postings me saal likhe hain, unme 63% ne 5 saal ya zyada maange. Remote roles zyadatar ek hi desh tak limited hain. Skills ki list ye hai: agents 79%, evals 64%, Python 52%, observability 49%, TypeScript/JavaScript 47%, cost ya speed ka kaam 42%, RAG 34%, MCP 20%. Kisi framework ka naam sirf 12% me hai. <strong>Bahar ki companies kaam batati hain, tool ka naam kam leti hain.</strong></p>
+
+<h3>2.7 Juniors par dabav har jagah hai</h3>
+<ul>
+  <li>US me 22–25 saal ke logon ki naukriyan, un kaamon me jin par AI ka sabse zyada asar hai, lagbhag 19% kam hain. <span class="src">(Stanford, August 2026)</span></li>
+  <li>TCS ka headcount FY26 me lagbhag 23,460 kam hua. Nasscom ke president ne freshers ke baare me kaha: "it is a concern, and I will not sugarcoat it".</li>
+  <li><strong>Ulta signal bhi hai:</strong> top 5 IT companies me se 4 ne July–September 2026 me phir staff badhaya.</li>
+</ul>
+<p><strong>Meri reading:</strong> jo junior ab bhi hire hota hai, woh AI ke saath 2–3 saal wale engineer jaisa kaam kar sakta hai, aur ye saabit kar sakta hai.</p>
+
+<!-- ===================================================== 3 -->
+<h2><span class="n">3</span>Roadmap ka har phase: sahi ya nahi</h2>
+<p class="small" style="break-after: avoid;">"India" ka matlab 269 Indian postings wala sample. "Global" ka matlab 258 postings wala sample.</p>
+<table>
+  <thead><tr><th style="width:31%">Roadmap ka hissa</th><th style="width:21%">Verdict</th><th>Kyun</th></tr></thead>
+  <tbody>
+    <tr><td>Phase 1–6: JavaScript, TypeScript, React, Next.js, Node, auth</td><td><span class="tag t-ok">Sahi</span> <span class="small">par baseline</span></td><td>India ki full-stack postings me React 84%, TypeScript 55%, Node 53%.</td></tr>
+    <tr><td>Phase 7: PostgreSQL</td><td><span class="tag t-ok">Sahi</span></td><td>SQL India ki 65% postings me hai.</td></tr>
+    <tr><td>Phase 7: MongoDB</td><td><span class="tag t-low">Kam value</span></td><td>AI postings me sirf 6%. Tumhe pehle se aata hai, dobara mat padho.</td></tr>
+    <tr><td>Phase 8–9: Python, FastAPI</td><td><span class="tag t-late">Sahi, par late</span></td><td>Python India ki 78% AI postings me hai. Naye plan me ye 29 December se shuru hota hai.</td></tr>
+    <tr><td>Phase 10–11: LLM APIs, tool calling, streaming, caching</td><td><span class="tag t-ok">Sahi</span> <span class="small">model names purane</span></td><td>Topics current hain. Model ke naam badal gaye (section 5).</td></tr>
+    <tr><td>Phase 12: RAG aur pgvector</td><td><span class="tag t-ok">Sahi</span></td><td>RAG India ki 55% AI postings me, junior AI me 71%. Deep reranking kam value hai: 258 global postings me sirf 4 me naam.</td></tr>
+    <tr><td>Phase 13: agents, MCP, LangGraph</td><td><span class="tag t-ok">Sahi</span></td><td>Agents India 77%, global 79%. Pehle bina framework ka ek agent loop jodo. Naye plan me ye 9 February se shuru hota hai.</td></tr>
+    <tr><td>Phase 14: security</td><td><span class="tag t-late">Sahi, par late</span></td><td>Security ab production agents ka sabse bada blocker hai (33%). Ye har milestone me chahiye.</td></tr>
+    <tr><td>Phase 15: Docker, AWS, CI/CD</td><td><span class="tag t-late">Sahi, par late</span></td><td>India me AWS 45%, CI/CD 42%, Docker 30%. Deployment aage lao.</td></tr>
+    <tr><td>Phase 16: evals, tracing, cost</td><td><span class="tag t-late">Sabse valuable, par late</span></td><td>Global postings me evals 64%, observability 49%. Future ke liye sabse mazboot hissa.</td></tr>
+    <tr><td>Phase 17: system design, DSA, interview prep (week 24)</td><td><span class="tag t-low">Abhi kam value</span></td><td>17 junior AI postings me DSA ek me bhi nahi. Lekin interview practice week 24 me rakhna bahut late hai.</td></tr>
+    <tr><td>Baad ke liye rakha: Kubernetes, fine-tuning, multi-agent, microservices</td><td><span class="tag t-ok">Sahi faisla</span></td><td>28 junior full-stack postings me Kubernetes ek me bhi nahi.</td></tr>
+    <tr><td>AI coding agents ko "optional" likha hai</td><td><span class="tag t-bad">Galat label</span></td><td>India ki 27% junior postings inka naam leti hain. Tum roz use karte ho; ise core skill maano.</td></tr>
+    <tr><td>Vercel AI SDK</td><td><span class="tag t-low">Tool theek, keyword nahi</span></td><td>269 India postings me ek baar bhi nahi. Seekho, par CV ka mukhya point mat banao.</td></tr>
+  </tbody>
+</table>
+
+<!-- ===================================================== 4 -->
+<h2><span class="n">4</span>Char bade gaps aur unka fix</h2>
+
+<div class="card">
+  <h3><span class="num">1</span>Public proof zero hai</h3>
+  <p><strong>Proof:</strong> India ki 59% AI postings me "production", "shipped" ya "deployed" jaise shabd hain. Ek remote India role (Atlan) seedha maangta hai: "a public trail of work, such as an active GitHub".</p>
+  <p><strong>Fix:</strong> ek hafta. GitHub, live link, aur har project ka 3 minute ka demo video.</p>
+</div>
+
+<div class="card" style="margin-top:10px;">
+  <h3><span class="num">2</span>Tum khud code likhte aur debug nahi karte</h3>
+  <p><strong>Example:</strong> driving ki video dekhne se gaadi chalani nahi aati. Steering khud pakadni padti hai.</p>
+  <p><strong>Proof:</strong> ek trial me 52 engineers the, zyadatar junior. AI ki madad lene wale group ka quiz score 50% aaya. Haath se code karne wale group ka 67%. Sabse bada fark debugging ke sawaalon me tha. AI wale group ke andar bhi fark tha: jinhone kaam pura AI ko de diya unka score lagbhag 39% tha, aur jinhone AI se code banwa kar use samajhne ki mehnat ki unka 86%. <span class="src">(Anthropic, January 2026)</span></p>
+  <p><strong>Honest limit:</strong> ye ek chhota study hai. "Sirf review" wale tareeke par koi seedha study nahi hai. Isliye ye warning hai, pakka proof nahi.</p>
+  <p><strong>Tumhare case me:</strong> review gates sahi idea hain. Lekin tumhare apne records dikhate hain ki ye abhi kaafi nahi: ek gate par 4 me se 2 sahi, kuch concepts live demo ke baad hi samajh aaye, aur kai jawab bina "kyun" ke the.</p>
+  <p><strong>Fix:</strong> section 8 ka "naya tareeka".</p>
+</div>
+
+<div class="card" style="margin-top:10px;">
+  <h3><span class="num">3</span>Python job hunt ke baad chala gaya hai</h3>
+  <p><strong>Proof:</strong> 51% AI postings me sirf Python hai. TypeScript-only raasta hai, lekin junior level par woh "full-stack engineer jo AI features banata hai" ke naam se milta hai, "AI Engineer" ke naam se nahi.</p>
+  <p><strong>Fix (tumhara faisla, 22 December):</strong> Python aur FastAPI abhi, job hunt se pehle. Flagship ka backend FastAPI me banega (section 8).</p>
+</div>
+
+<div class="card" style="margin-top:10px;">
+  <h3><span class="num">4</span>Security ki aadat nahi bani</h3>
+  <p><strong>Tumhare baar-baar ke misses:</strong> bina check kiya hua id, mass assignment (client jo bheje sab save kar dena), aur client ke bheje field par bharosa. Ye teeno access-control ke bugs hain.</p>
+  <p><strong>Fix:</strong> har milestone ke end me "attacker pass": 5 minute socho ki is feature ka galat use kaise ho sakta hai, aur list banao.</p>
+</div>
+
+<h3>Chhote gaps</h3>
+<ul>
+  <li><strong>Agents sirf LangGraph se sikhaye gaye hain.</strong> Pehle seedhe API calls par ek agent loop khud banao. Ek vendor survey (130 log) me 69% teams bina third-party framework ke kaam karti hain.</li>
+  <li><strong>Rate-limit errors.</strong> Production me LLM errors ka lagbhag 60% yahi hote hain. Retry aur backoff par ek ghanta do.</li>
+  <li><strong>Interview practice week 24 me hai.</strong> Ye bahut late hai. Tumhara asli test "apna project samjhao" hoga.</li>
+  <li><strong>Project 1, 2, 4 aur 6 sab order management par hain</strong> (meri rai). Alag-alag dikhaoge to ek hi tutorial baar-baar lagega. Ek product ki tarah dikhao (dashboard, API, agent) to ye strength hai.</li>
+</ul>
+
+<!-- ===================================================== 5 -->
+<h2><span class="n">5</span>Handbook me kya purana ho gaya</h2>
+<table class="keep">
+  <thead><tr><th style="width:42%">Handbook me kya likha hai</th><th>Ab sach kya hai</th></tr></thead>
+  <tbody>
+    <tr><td>Claude 3.7 Thinking "current" reasoning model</td><td>19 February 2026 ko retire ho gaya.</td></tr>
+    <tr><td>OpenAI o1 aur o3-mini "current"</td><td>23 October 2026 ko band ho gaye.</td></tr>
+    <tr><td>Vercel AI SDK ka code sample</td><td>Purani API ka hai. AI SDK 7 June 2026 me aaya.</td></tr>
+    <tr><td>MCP: "stdio ya HTTP/SSE"</td><td>28 July 2026 ke spec me shuruaati handshake aur sessions hata diye gaye. Purana HTTP+SSE tareeka deprecated hai. 2025 ke tutorials purane hain.</td></tr>
+    <tr><td>RAG: ek fixed pipeline (chunk, embed, top results lao)</td><td>Ab aksar model search ko ek tool ki tarah khud call karta hai, jab use zaroorat ho.</td></tr>
+    <tr><td>Temperature (concept ke roop me)</td><td>Anthropic API ne 21 October 2026 ke version me temperature, top_p, top_k hata diye. Handbook me iski warning pehle se hai, bas ye ek line jod lo.</td></tr>
+  </tbody>
+</table>
+<p class="small">Handbook ki ek baat sahi hai: OpenAI Assistants API ko woh pehle se "band, mat seekho" likhta hai.</p>
+<div class="box">
+  <div class="lab">Rule</div>
+  <p>Handbook me har model ka naam ek example samjho jo lagbhag ek saal me expire ho jaata hai. AI wala koi bhi phase padhne se pehle official docs kholo.</p>
+</div>
+
+<!-- ===================================================== 6 -->
+<h2><span class="n">6</span>Kahan time mat lagao</h2>
+<ul>
+  <li><strong>Deep reranking.</strong> Bas jaan lo ki hybrid search aur reranking kya hote hain. Tabhi jodo jab tumhare evals dikhaye ki plain vector search fail ho raha hai.</li>
+  <li><strong>Tool ke brand names.</strong> Langfuse 258 global postings me ek baar bhi nahi aaya. Jo skill kaam aati hai: traces padhna aur eval set banana.</li>
+  <li><strong>Python me teesra order-management backend.</strong> Language seekhne ke liye theek hai, portfolio me kuch naya nahi jodta.</li>
+  <li><strong>Abhi heavy DSA aur system design.</strong> Halka DSA sirf tab, jab entry-level hire karne wali product companies me apply karna ho.</li>
+  <li><strong>MongoDB dobara padhna.</strong></li>
+</ul>
+
+<!-- ===================================================== 7 -->
+<h2><span class="n">7</span>Shortcut plan: disha sahi, 3 galtiyan</h2>
+<p><strong>Jo sahi hai:</strong> RAG ko job hunt se pehle lana sahi hai. Ye 16 December wale shortcut plan ka review hai; naya plan section 8 me hai.</p>
+<table class="keep">
+  <thead><tr><th style="width:36%">Galti</th><th>Kyun galat hai</th></tr></thead>
+  <tbody>
+    <tr><td><strong>1.</strong> Deploy aur GitHub sabse last me hain</td><td>Agar flagship 2 hafte late hua, to job hunt ke din tumhare paas kuch bhi public nahi hoga.</td></tr>
+    <tr><td><strong>2.</strong> Python job hunt ke baad hai</td><td>51% AI postings me sirf Python hai. Python ke bina "AI Engineer" title wali jobs lagbhag band ho jaati hain.</td></tr>
+    <tr><td><strong>3.</strong> Tareeka wahi hai</td><td>Agar pura flagship AI likhe aur tum sirf review karo, to repository mazboot hogi lekin live round me tum use defend nahi kar paoge.</td></tr>
+  </tbody>
+</table>
+<div class="box">
+  <div class="lab">Tumhare do faisle (22 December)</div>
+  <p><strong>Faisla 1: Python aur FastAPI pehle.</strong> Meri pehli salah thi ki flagship TypeScript me rahe aur Python February me ek chhoti service tak. Tumne tay kiya ki Python aur FastAPI pehle aayenge. "AI" title wali jobs ke liye ye sahi hai: 78% me Python likha hai. Full-stack jobs me ye 30% hai, to wahan React aur Node abhi bhi pehle aate hain.</p>
+  <p><strong>Faisla 2: generative AI, RAG aur agentic AI bhi interview se pehle.</strong> Generative AI aur RAG pehle se plan me the. Naya hissa agentic AI hai, jo March–May se February me aa gaya. Data iske saath hai: India ki AI postings me agents 77% me likha hai, RAG 55% me.</p>
+  <p><strong>Dono ki keemat:</strong> plan ab 81–96 ghante maangta hai, aur tumhare paas 80–100 hain. Koi khaali hafta nahi bacha. Har topic me ek chalti hui cheez banegi jo tum samjha sako, gehrai baad me aayegi. Interview ki taiyari pehli applications se pehle 2 hafte se ghat kar 1 hafta reh gayi; baaki March me chalegi.</p>
+</div>
+
+<!-- ===================================================== 8 -->
+<h2><span class="n">8</span>Sahi path: 22 December se 28 February</h2>
+<p>Lagbhag 10 hafte hain. 8–10 ghante per hafta ke hisaab se 80–100 ghante. Order aisa rakha hai ki agar kuch slip ho, to bhi tumhare paas dikhane ko kuch ho. <strong>Python aur FastAPI ab job hunt se pehle hain.</strong> Flagship ek hi project hai jo teen hisson me banega: generative AI, phir RAG, phir agentic AI. Teeno 22 February tak khatam hote hain.</p>
+
+<table class="plan">
+  <thead><tr><th style="width:16%">Kab</th><th>Kya karna hai</th><th style="width:27%">End me kya dikha sakoge</th></tr></thead>
+  <tbody>
+    <tr>
+      <td>22–28 Dec<br><span class="small">8–10 ghante</span></td>
+      <td>
+        <strong>Dono projects publish karo</strong>
+        <ul class="check">
+          <li><span class="cb"></span>Dono projects ke code aur git history me secrets check karo</li>
+          <li><span class="cb"></span>OpsBoard aur order-api GitHub par daalo</li>
+          <li><span class="cb"></span>Har ek ka README: kya karta hai, kaise chalaye, security ke faisle, kya badalte</li>
+          <li><span class="cb"></span>Dono deploy karo</li>
+          <li><span class="cb"></span>Har ek ka 3 minute ka demo video</li>
+          <li><span class="cb"></span>Links CV aur LinkedIn par</li>
+        </ul>
+      </td>
+      <td>2 repositories, 2 live links, 2 chhote videos</td>
+    </tr>
+    <tr>
+      <td>29 Dec – 18 Jan<br><span class="small">25–30 ghante</span></td>
+      <td>
+        <strong>Python aur FastAPI</strong>
+        <ul class="check">
+          <li><span class="cb"></span>Hafta 1: Python ki buniyaad, JavaScript se compare karke (types, list, dict, set, functions, classes, exceptions, modules, uv, type hints, pytest)</li>
+          <li><span class="cb"></span>Hafta 2: async aur HTTP calls, phir FastAPI (routes, Pydantic models, dependencies, settings, errors, API docs)</li>
+          <li><span class="cb"></span>Hafta 3: FastAPI aur PostgreSQL (SQLAlchemy, ek Alembic migration), login, har user ka alag access, pytest se API tests</li>
+          <li><span class="cb"></span>Hafta 3 ka kaam hi flagship ka backend skeleton hai. Use deploy karo</li>
+          <li><span class="cb"></span>Har session me chhote Python exercises haath se</li>
+          <li><span class="cb"></span>MongoDB skip</li>
+        </ul>
+      </td>
+      <td>Deployed FastAPI skeleton: login, users table, tests. Chhote Python functions tum bina AI ke likh sakte ho</td>
+    </tr>
+    <tr>
+      <td>19–25 Jan<br><span class="small">8–10 ghante</span></td>
+      <td>
+        <strong>Generative AI (flagship ka hissa 1)</strong>
+        <ul class="check">
+          <li><span class="cb"></span>Model asal me kaise kaam karta hai: tokens, context window, jawab kyun badalta hai, galat jawab kyun banata hai, cost</li>
+          <li><span class="cb"></span>Ek current model API Python se. System prompt aur saaf instructions</li>
+          <li><span class="cb"></span>Structured output, Pydantic se check kiya hua</li>
+          <li><span class="cb"></span>Streaming, Next.js page tak</li>
+          <li><span class="cb"></span>Ek tool call</li>
+          <li><span class="cb"></span>Timeout, aur rate limit ke liye retries</li>
+          <li><span class="cb"></span>Har call ka cost aur response time log me</li>
+        </ul>
+      </td>
+      <td>Deployed chat endpoint jo stream karta hai, structured output deta hai aur cost log karta hai</td>
+    </tr>
+    <tr>
+      <td>26 Jan – 8 Feb<br><span class="small">16–18 ghante</span></td>
+      <td>
+        <strong>RAG (flagship ka hissa 2), naya domain (orders nahi)</strong>
+        <ul class="check">
+          <li><span class="cb"></span>Embeddings aur chunking</li>
+          <li><span class="cb"></span>pgvector, usi PostgreSQL par</li>
+          <li><span class="cb"></span>Model ko search ek tool ki tarah do, fixed pipeline nahi</li>
+          <li><span class="cb"></span>Citations aur har user ka alag document access</li>
+          <li><span class="cb"></span>Chhota eval set, jo pytest se GitHub Actions me har change par chale</li>
+          <li><span class="cb"></span>Ek test jo doosre user ka document padhne ki koshish kare</li>
+        </ul>
+      </td>
+      <td>Live demo jo upload kiye documents se citations ke saath jawab de. README me eval score</td>
+    </tr>
+    <tr>
+      <td>9–22 Feb<br><span class="small">16–18 ghante</span></td>
+      <td>
+        <strong>Agentic AI (flagship ka hissa 3)</strong>
+        <ul class="check">
+          <li><span class="cb"></span>Agent loop haath se, bina framework: model kai steps me khud tools chunta hai</li>
+          <li><span class="cb"></span>2–3 tools: search, ek padhne wala tool, ek action jo data badalta hai</li>
+          <li><span class="cb"></span>Step limit aur cost limit</li>
+          <li><span class="cb"></span>Data badalne wale action se pehle insaan ki approval</li>
+          <li><span class="cb"></span>Har tool call ka audit log, aur har step ki tracing</li>
+          <li><span class="cb"></span>Agent evals: sahi tool chuna? Jawab sahi? Sahi jagah ruka?</li>
+          <li><span class="cb"></span>Ek prompt-injection test, document ke andar chhupi instruction se</li>
+          <li><span class="cb"></span>Sabse last, time kam ho to sabse pehle kaato: chhota MCP server jo flagship ke 2 tools de</li>
+          <li><span class="cb"></span>LangGraph sirf concept: kya jodta hai, kab lena chahiye</li>
+        </ul>
+      </td>
+      <td>Live agent demo. README me eval score, cost, speed aur known failures. 5 minute ka recorded walk-through</td>
+    </tr>
+    <tr>
+      <td>23–28 Feb<br><span class="small">8–10 ghante, phir March</span></td>
+      <td>
+        <strong>Interview ki taiyari aur pehli applications</strong>
+        <ul class="check">
+          <li><span class="cb"></span>Apne projects ki 6 kahaniyan, bolkar taiyar (har milestone ka recorded walk-through inka pehla draft hai)</li>
+          <li><span class="cb"></span>Generative AI, RAG aur agents ke aam sawaalon ke chhote jawab, bolkar</li>
+          <li><span class="cb"></span>Kisi insaan ke saath 1 mock interview</li>
+          <li><span class="cb"></span>Target list: Surat/Ahmedabad product companies, metro startups, India-remote</li>
+          <li><span class="cb"></span>Isi hafte pehli applications</li>
+          <li><span class="cb"></span>March ke pehle 2 hafte: doosra mock interview aur practice, apply karte hue</li>
+        </ul>
+      </td>
+      <td>CV aur LinkedIn par links. Pehli applications bheji hui</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="box warn">
+  <div class="lab">Agar koi hafta slip ho jaye</div>
+  <p><strong>Is order me kaato:</strong> pehle MCP server (use concept tak rakho), phir reranking, UI ki polish, document ke extra types.<br><strong>Ye kabhi mat kaato:</strong> deployment, evals, apni khud ki debugging ka time, aur agent ki step limit aur approval.</p>
+  <p><strong>Agar plan 1 hafte se zyada slip ho:</strong> pehli applications ko 2 hafte tak aage khiskao. Bina deploy kiye flagship ke saath job hunt shuru mat karo.</p>
+</div>
+
+<div style="break-inside: avoid;">
+<h3>Naya tareeka: har milestone me ye 6 cheezein</h3>
+<p class="small">Ye meri recommendation hai, section 4 ke study ke patterns par bani hai.</p>
+<ul class="check">
+  <li><span class="cb"></span><strong>Ek core piece khud likho</strong>, jaise access check ya eval ka scoring. Baaki AI likhe. Python ke hafton me har session me chhote exercises haath se.</li>
+  <li><span class="cb"></span><strong>Ek cheez badlo ya todo</strong>, aur AI ke bina fix karo.</li>
+  <li><span class="cb"></span><strong>Hafte me 1 ghanta</strong> bina AI ke debugging.</li>
+  <li><span class="cb"></span><strong>5 minute ka walk-through</strong> English me bolkar, record karo.</li>
+  <li><span class="cb"></span><strong>Attacker pass:</strong> is feature ka galat use kaise hoga, list banao.</li>
+  <li><span class="cb"></span><strong>AI ki pakdi hui galtiyon ka chhota log rakho.</strong> Jab interview me poochha jaye "AI ka output kaise verify karte ho?", yahi tumhara jawab hai.</li>
+</ul>
+</div>
+
+<h3>Job hunt shuru hone ke baad</h3>
+<table class="keep">
+  <thead><tr><th style="width:20%">Kab</th><th>Kya</th></tr></thead>
+  <tbody>
+    <tr><td><strong>March – May 2027</strong></td><td>Har hafte apply karo, aur banate raho:
+      <ol style="margin:4px 0 0;">
+        <li><strong>FastAPI ko gehra karo.</strong> Alembic, background tasks, async database, aur aise tests jo tum samjha sako.</li>
+        <li><strong>Agents ko gehra karo.</strong> Flagship ka wahi loop LangGraph me dobara banao. MCP server auth ke saath. Ek agent apni order-api se jodo.</li>
+        <li><strong>Docker aur ek cloud deployment</strong>, kisi already bane project par.</li>
+      </ol></td></tr>
+    <tr><td><strong>June 2027 se</strong></td><td>Lambe chalne wale agents (queues, retries): global postings me 14%, fine-tuning ke 11% se zyada. Asli traces se evals. Agent security gehrai me. Kubernetes aur fine-tuning tab tak nahi jab tak koi job na maange. System design tab, jab 3 saal ke kareeb pahuncho.</td></tr>
+  </tbody>
+</table>
+
+<div class="box do">
+  <div class="lab">Study plan ke bahar ka ek kadam, shayad sabse kaam ka</div>
+  <p>Apni current company me abhi AI feature ka kaam ya client-facing kaam maango. Postings sabse pehle paid experience ke saal dekhti hain. Kaam par ek paid AI task, chauthe study project se zyada kaam ka hai.</p>
+</div>
+
+<!-- ===================================================== 9 -->
+<h2><span class="n">9</span>Honest odds, aur jo mujhe nahi pata</h2>
+<ul>
+  <li><strong>Kitni postings fit hain:</strong> 1 saal par lagbhag 10 me se 1. 2 saal par lagbhag 5 me se 1. Ye startup-heavy job board ka number hai.</li>
+  <li><strong>Degree:</strong> 63% junior postings me degree likhi hai. Mujhe nahi pata tumhare paas hai ya nahi. Agar nahi hai, to kuch postings is filter me chali jayengi.</li>
+  <li><strong>Salary:</strong> tumhari current salary mujhe nahi pata, to main nahi keh sakta ki job badalna raise hoga ya nahi.</li>
+  <li><strong>Job mat chhodo.</strong> Search ko mahino ka maan ke chalo, hafton ka nahi. Ye meri rai hai; iska koi data nahi mila.</li>
+  <li><strong>Cold applications sabse kamzor raasta hai.</strong> Ek hiring manager ke mutabik din me lagbhag 1,000 applications aati hain aur "shayad 2" kaam ki hoti hain. Referral zyada kaam karta hai.</li>
+  <li><strong>Agle 12–24 mahine:</strong> koi bharosemand source ye nahi kehta ki junior ki badi hiring wapas aayegi. Jo skills sabse zyada tikne wali hain: quality girne ko pakadna (evals), tracing, agents ki security, aur cost control.</li>
+</ul>
+<div class="box">
+  <div class="lab">Evidence aur meri rai ko alag rakho</div>
+  <p><strong>Evidence:</strong> percentages, counts aur quotes.<br><strong>Meri rai:</strong> ghanton ka budget, kaam ka order, flagship ka scope, order-management projects wali baat, naya tareeka, aur "mahino ka maan ke chalo".<br><strong>Tumhare faisle:</strong> Python aur FastAPI job hunt se pehle; generative AI, RAG aur agentic AI interview se pehle.</p>
+</div>
+
+<!-- ===================================================== 10 -->
+<h2><span class="n">10</span>FDE: ye path uske liye kaisa hai</h2>
+
+<div class="box eg">
+  <div class="lab">FDE kya hota hai, ek example se</div>
+  <p>Ek bank ne ek AI company ka product kharida. Use sach me chalane ke liye AI company apna ek engineer bank ke paas bhejti hai. Woh engineer bank ke logon se baat karke samajhta hai ki asli problem kya hai, tay karta hai kya banana hai, banata hai, bank ke system me chalata hai, aur baad me sambhalta bhi hai. Yahi Forward Deployed Engineer hai. OpenAI apni posting me likhta hai ki FDE "own discovery, technical scoping, system design, build, and production rollout".</p>
+</div>
+
+<div class="stats">
+  <div class="stat"><div class="sl">India me live FDE jobs</div><div class="sv">109</div><div class="sn">ek job board par, 61 companies, 22 Dec 2026</div></div>
+  <div class="stat"><div class="sl">Kam se kam experience (median)</div><div class="sv">5 saal</div><div class="sn">India. Duniya bhar me 4 saal</div></div>
+  <div class="stat"><div class="sl">Teen shehron me demand</div><div class="sv">~80%</div><div class="sn">Bengaluru, Delhi-NCR, Hyderabad</div></div>
+</div>
+<p>Demand tezi se badh rahi hai, lekin bahut chhote base se. India me postings June 2025 se June 2026 tak lagbhag 19 guna hui, aur August tak ye raftaar lagbhag 6 guna par aa gayi.</p>
+
+<div class="chart" style="--lw: 190px;">
+  <div class="ct">FDE postings kya maangti hain</div>
+  <div class="cs">42 companies ki FDE postings (duniya bhar) me se kitne percent me ye likha hai. 22 December 2026.</div>
+  <div class="rows">
+    <div class="row" style="--v:90"><span class="l">Scoping aur discovery</span><span class="b"></span><span class="v">90%</span></div>
+    <div class="row" style="--v:88"><span class="l">Customer se communication</span><span class="b"></span><span class="v">88%</span></div>
+    <div class="row" style="--v:79"><span class="l">Agents</span><span class="b"></span><span class="v">79%</span></div>
+    <div class="row" style="--v:76"><span class="l">Production systems</span><span class="b"></span><span class="v">76%</span></div>
+    <div class="row" style="--v:76"><span class="l">System design</span><span class="b"></span><span class="v">76%</span></div>
+    <div class="row" style="--v:71"><span class="l">Integrations aur APIs</span><span class="b"></span><span class="v">71%</span></div>
+    <div class="row" style="--v:67"><span class="l">Python</span><span class="b"></span><span class="v">67%</span></div>
+    <div class="row" style="--v:50"><span class="l">TypeScript / JavaScript</span><span class="b"></span><span class="v">50%</span></div>
+    <div class="row" style="--v:45"><span class="l">Evals</span><span class="b"></span><span class="v">45%</span></div>
+    <div class="row" style="--v:24"><span class="l">RAG</span><span class="b"></span><span class="v">24%</span></div>
+  </div>
+  <div class="cn"><strong>Kaise padhe:</strong> sabse upar ki do cheezein coding nahi hain. Customer ki problem samajhna aur usse baat karna, code se pehle aata hai.</div>
+</div>
+
+<h3>Tumhara roadmap kya deta hai, aur FDE kya extra maangta hai</h3>
+<table class="keep">
+  <thead><tr><th style="width:19%">Cheez</th><th style="width:36%">Roadmap kya deta hai</th><th>FDE kya extra maangta hai</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Build skills</strong></td><td>TypeScript, Python, LLM APIs, RAG, agents, MCP, evals</td><td>Wahi base. Agents (79%) RAG (24%) se kahin zyada maange jaate hain.</td></tr>
+    <tr><td><strong>Problem tay karna</strong></td><td>Tasks handbook se bane-banaye aate hain</td><td>Customer ke saath baith kar khud tay karna kya banana hai (90%).</td></tr>
+    <tr><td><strong>Baat-cheet</strong></td><td>AI ke saath likhit review gates</td><td>Customers aur unke bade logon se bolkar baat (88%).</td></tr>
+    <tr><td><strong>Data</strong></td><td>Apna saaf database</td><td>Customer ke APIs, CRM aur ganda, bikhra hua data (71%).</td></tr>
+    <tr><td><strong>Deployment</strong></td><td>Apna cloud account</td><td>Customer ka environment, security review, single sign-on.</td></tr>
+    <tr><td><strong>Debugging</strong></td><td>AI ka likha code jo tumne review kiya</td><td>Anjaan code me tezi se bug dhundhna aur theek karna.</td></tr>
+    <tr><td><strong>Experience</strong></td><td>Lagbhag 1 saal</td><td>Median minimum 4 saal (duniya), 5 saal (India).</td></tr>
+    <tr><td><strong>Zindagi</strong></td><td>Surat me office job, ghar par padhai</td><td>Metro me office. Kuch companies me 50% tak travel.</td></tr>
+  </tbody>
+</table>
+
+<div class="box">
+  <div class="lab">Seedha jawab: wahi path ya alag path?</div>
+  <p><strong>Alag path nahi.</strong> Ped ka tana (trunk) wahi hai, bas ek extra shaakh (branch) jodni hai. Alag FDE roadmap ki zaroorat nahi, aur FDE course ki bhi nahi.</p>
+  <p><strong>FDE abhi realistic nahi hai.</strong> Tumhare paas lagbhag 1 saal ka experience hai, Python abhi nahi, client-facing kaam ka proof nahi, aur tum un teen shehron ke bahar ho jahan ye jobs hain. Meri rai me ye 2 se 4 saal ke experience par realistic hota hai, agar un saalon me client ke saath delivery ka kaam ho.</p>
+</div>
+
+<h3>FDE wali shaakh: agle 2 saal me ye 5 cheezein jodo</h3>
+<ol>
+  <li><strong>Kaam par client calls</strong>, aur ek delivery jo shuru se end tak tumhari ho.</li>
+  <li><strong>Ek project kisi asli bahar ke user ke liye:</strong> chhota scoping note, us user ke goal se jude evals, aur kisi asli third-party system se integration.</li>
+  <li><strong>Python aur SQL itne achhe se ki bina ruke likh sako.</strong></li>
+  <li><strong>English me bolkar apna kaam samjhane ki regular practice.</strong></li>
+  <li><strong>Bengaluru, Hyderabad ya Delhi-NCR shift hone ki taiyari.</strong></li>
+</ol>
+
+<h3>Jo darwaze thode pehle khulte hain</h3>
+<p>Voice-agent aur chat-agent startups me milte-julte titles hain jo 0–2 saal lete hain, lekin ye metro me office se hain. Jaise Bengaluru me ek "AI Solutions Engineer" role (0–2 saal), aur Hyderabad me ek "Associate AI Forward Deployed Engineer" role (0–2 saal, dikhaya gaya pay ₹7 lakh).</p>
+<p><strong>Tumhari current IT-services job FDE ke liye gini ja sakti hai</strong>, agar tum use sahi shape do. Paytm ki FDE posting "backend engineer on client deployments" ke saal maanti hai. Meri reading (seedha evidence nahi mila): client ka kaam tab ginta hai jab tumne khud client se baat ki, kaam scope kiya, ship kiya aur launch ke baad sambhala. Sirf tickets mile to kam ginta hai.</p>
+
+<div class="box warn">
+  <div class="lab">3 warnings</div>
+  <ol>
+    <li><strong>Title par bharosa mat karo.</strong> Ek analyst firm ka andaza hai ki India ki 75–80% "FDE" jobs asal me implementation ya solutions ka kaam hain (unhone apna tareeka publish nahi kiya). Har posting padho: code, evals aur production ownership likha ho to asli engineering hai. Configuration, onboarding aur certifications likha ho to implementation hai.</li>
+    <li><strong>Pay ki kahaniyan badha-chadha kar batayi jaati hain.</strong> 28 logon ke khud bataye data me average base pay lagbhag ₹12 lakh hai. Ek staffing firm "early-stage" ke liye ₹35–45 lakh batati hai.</li>
+    <li><strong>Kaam thakane wala hai:</strong> travel, baar-baar context badalna, aur aisi cheezon ka ilzaam jo tumhare haath me nahi.</li>
+  </ol>
+  <p>"6 mahine me FDE bano" wale courses ko sales copy samjho. Ek training company ne 10,000 FDE train karne ke liye ₹25 crore lagaye hain, jabki India me live postings kuch sau hi hain aur median maang 5 saal ki hai.</p>
+</div>
+
+<!-- ===================================================== 11 -->
+<h2><span class="n">11</span>Mushkil shabdon ka matlab</h2>
+<div class="cols">
+  <div><dl><dt>Baseline</dt><dd>Jo sabko aana hi chahiye. Isse tum alag nahi dikhte.</dd></dl></div>
+  <div><dl><dt>RAG</dt><dd>Model ko jawab dene se pehle tumhare documents me se sahi hissa dhundh kar dena. Jaise open-book exam.</dd></dl></div>
+  <div><dl><dt>Embedding</dt><dd>Text ko numbers me badalna, taaki "matlab" se search ho sake, sirf shabd se nahi.</dd></dl></div>
+  <div><dl><dt>pgvector</dt><dd>PostgreSQL ka add-on jo embeddings ko store aur search karta hai.</dd></dl></div>
+  <div><dl><dt>Tool calling</dt><dd>Model ka tumhare function ko chalane ko kehna. Jaise "order number 12 dhundo".</dd></dl></div>
+  <div><dl><dt>Agent</dt><dd>Model jo ek loop me khud tay karta hai ki kaun sa tool kab chalana hai, jab tak kaam pura na ho.</dd></dl></div>
+  <div><dl><dt>MCP</dt><dd>Tools ko AI se jodne ka ek standard plug. Jaise USB: ek baar banao, kai AI apps me lagao.</dd></dl></div>
+  <div><dl><dt>Evals</dt><dd>AI ke jawabon ke tests. Sawaalon ka set, sahi jawab, aur score. Unit tests jaisa, par AI ke output ke liye.</dd></dl></div>
+  <div><dl><dt>Tracing / observability</dt><dd>Har AI request ka record: kya bheja, kya aaya, kitna time laga, kitna paisa laga.</dd></dl></div>
+  <div><dl><dt>Prompt injection</dt><dd>Document ya message me chhupa hua aadesh jo model ko galat kaam karwane ki koshish karta hai.</dd></dl></div>
+  <div><dl><dt>CI/CD</dt><dd>Har code change par tests aur deploy apne aap chalna.</dd></dl></div>
+  <div><dl><dt>Reranking</dt><dd>Search ke results ko dobara, zyada dhyan se, order karna.</dd></dl></div>
+  <div><dl><dt>Scoping / discovery</dt><dd>Customer se baat karke tay karna ki asli problem kya hai aur kya banana hai.</dd></dl></div>
+  <div><dl><dt>FDE</dt><dd>Forward Deployed Engineer. Engineer jo customer ke saath baith kar pura kaam apne haath me leta hai (section 10).</dd></dl></div>
+  <div><dl><dt>GCC</dt><dd>Videshi company ka India me apna tech office.</dd></dl></div>
+  <div><dl><dt>Median</dt><dd>Beech wala number. Aadhi postings isse kam maangti hain, aadhi zyada.</dd></dl></div>
+</div>
+
+<!-- ===================================================== 12 -->
+<h2><span class="n">12</span>Numbers kahan se aaye</h2>
+<table class="keep">
+  <thead><tr><th style="width:27%">Kya</th><th>Kahan se</th></tr></thead>
+  <tbody>
+    <tr><td>India ki postings (269)</td><td><a href="https://cutshort.io/jobs/artificial-intelligence-ai-jobs">Cutshort</a>, 3 July se 18 December 2026: 97 AI, 106 full-stack, 66 Python/backend. Ye sample startups aur chhoti companies ki taraf jhuka hai. Badi IT companies aur GCC isme kam hain.</td></tr>
+    <tr><td>Global postings (258)</td><td>82 companies ke public job boards, 22 December 2026. US ki venture-backed companies ki taraf jhuka.</td></tr>
+    <tr><td>FDE postings</td><td>42 companies ki postings (global). India ke counts <a href="https://www.landed.jobs/roles/forward-deployed-engineer/india">landed.jobs</a> aur doosre third-party boards se.</td></tr>
+    <tr><td>Hiring trends</td><td>Naukri JobSpeak, <a href="https://hiringlab.indeed.com/2026/07/23/the-labor-market-is-tilting-toward-seniority/">Indeed Hiring Lab</a>, <a href="https://digitaleconomy.stanford.edu/news/canariesaug26/">Stanford Digital Economy Lab</a>, <a href="https://www.signalfire.com/blog/signalfire-state-of-talent-report-2026">SignalFire</a>.</td></tr>
+    <tr><td>Skills aur AI tools</td><td><a href="https://stackoverflow.blog/2026/10/06/the-results-of-the-2026-developer-survey-are-here/">Stack Overflow 2026</a>, <a href="https://karat.com/engineering-interview-trends-2026/">Karat</a>, <a href="https://www.langchain.com/state-of-agent-engineering">LangChain survey</a>, <a href="https://datadoghq.com/state-of-ai-engineering/">Datadog</a>.</td></tr>
+    <tr><td>AI se seekhne wala study</td><td><a href="https://www.anthropic.com/research/AI-assistance-coding-skills">Anthropic</a>, January 2026, 52 log.</td></tr>
+  </tbody>
+</table>
+<p><strong>Limits:</strong> posting ke percentages keyword counts hain, yaani "ye shabd likha tha", "ye zaroori tha" nahi. Inhe disha samjho, exact number nahi. LinkedIn, Naukri aur Reddit seedhe nahi padhe ja sake. India ke interview formats ka data nahi mila. Portfolio se offer milta hai ya nahi, iska koi data nahi mila.</p>
+<p class="small">Har claim ke link ke saath poori report: <strong>reports/Fullstack AI roadmap market review.md</strong></p>
+
+<div class="box do">
+  <div class="lab">Ek rule jo 2027 ke zyadatar faislon me kaam aayega</div>
+  <p><strong>Time kam ho to topics kaato. Shipping, evals aur apni khud ki debugging kabhi mat kaato.</strong></p>
+  <p>Topics expire hote hain: tumhari handbook ke model names ek saal me purane ho gaye. Ship, measure aur fix kar sakne ka proof expire nahi hota. FDE employers bhi yahi dekhte hain, isliye aaj tumhe is path aur FDE path me se ek chunna nahi hai.</p>
+</div>
+
+</body>
+</html>
