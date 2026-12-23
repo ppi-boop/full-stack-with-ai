@@ -1,4 +1,4 @@
--- Topic 1: JOIN. Run:  ./psql.sh -f 01_joins.sql
+-- Topic 3: JOIN. Run:  ./psql.sh -f 03_joins.sql
 \echo '--- 1. orders alone: who placed order 1? Only a number, customer_id.'
 SELECT id, customer_id, created_at FROM orders ORDER BY id;
 
