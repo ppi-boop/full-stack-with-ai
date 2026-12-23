@@ -174,7 +174,7 @@ Please check PROGRESS_TRACKER.md and continue where we left off. Phases 0 to 6 a
 - [x] **Phase 6: Node.js, Express, Auth, RBAC & API Architecture** *(Topics 1-17 done; file uploads, WebSockets/SSE and queues overview only)*
   - [ ] **Project 2:** Business Order Management API *(finished 2026-12-21, 291 tests, all gates answered; local only, publishing dropped on 2026-12-23; repo `/Users/tagline/Documents/order-api`)*
 - [ ] **Phase 7: PostgreSQL & MongoDB Architecture** *(IN PROGRESS: short block, Corrected Plan Step 1b, 23 to 28 Dec. Already used in Project 2: migrations, transactions, connection pool. pgvector comes in Step 3b; MongoDB re-study skipped, compared along the way)*
-  - [ ] **Topic 1:** Reading data: table, row, column, `SELECT`, `WHERE`, `ORDER BY`, `LIMIT` (MongoDB `find`, `sort`, `limit`) *(taught 2026-12-23; `practice/phase_07/01_select.sql`)*
+  - [x] **Topic 1:** Reading data: table, row, column, `SELECT`, `WHERE`, `ORDER BY`, `LIMIT` (MongoDB `find`, `sort`, `limit`) *(taught 2026-12-23; `practice/phase_07/01_select.sql`)*
   - [ ] **Topic 2:** Changing data: `INSERT`, `UPDATE`, `DELETE`, and why `UPDATE` without `WHERE` is dangerous (MongoDB `insertOne`, `updateMany`)
   - [ ] **Topic 3:** JOIN, INNER vs LEFT, finding rows with no match *(first taught 2026-12-22, checks never answered; `practice/phase_07/03_joins.sql`)*
   - [ ] **Topic 4:** GROUP BY, COUNT, SUM, HAVING (MongoDB `$group`)
