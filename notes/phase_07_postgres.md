@@ -42,3 +42,20 @@ Result: both checks right (the second with a correct "kyunki"). Hand-written que
 
 Result: check 1 half (error and reason right, did not say 0 rows), check 2 right. Hand queries right; skipped the
 `SELECT` before the `UPDATE`.
+
+## Topic 3: JOIN (2026-12-24)
+
+| MongoDB | PostgreSQL |
+| --- | --- |
+| `populate("customerId")` or `$lookup` | `JOIN customers c ON o.customer_id = c.id` |
+| copy the name into each order (embed) | keep the name once in `customers`, JOIN when reading |
+
+- `JOIN` (INNER) keeps only rows that match on both sides: Joshi Mart (no orders) is missing, 6 rows.
+- `LEFT JOIN` keeps every row of the left table; no match gives NULL in the right side's columns: 7 rows.
+- Rows with no match: `LEFT JOIN ... WHERE o.id IS NULL`. NULL means "no value", not 0, and `= NULL` matches
+  nothing (both `= 0` and `= NULL` returned 0 rows); always `IS NULL`.
+- Short table names (`c`, `o`) let you write `c.name`.
+
+Result: check 1 right (did not use the Joshi Mart example). Check 2 half: said "0 can be a real id"; the real
+reason is that no match gives NULL and NULL needs `IS NULL`. Hand query (products in order 3) right on the first
+try: Tea 1, Sugar 3. Tip: alias `order_items` as `oi`, since `o` already means `orders`.
