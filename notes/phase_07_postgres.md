@@ -507,6 +507,103 @@ Sharma ke dher me 3 alag dates hain; ek row me kaunsi dikhaye? Database guess na
 
 ---
 
+## Topic 5: Index aur EXPLAIN (2026-12-24)
+
+### Pehle samjho
+
+500 pages ki kitaab me "JOIN" dhoondhna hai. **Bina index:** page 1 se 500 tak har page padho. **Index ke saath:** peeche wala index kholo, "JOIN → page 212", seedha wahan jao. Database index = ek alag sorted list jo batati hai ki kaunsi value kahan rakhi hai.
+
+Practice ke liye `05_indexes.sql` alag table `big_orders` (2,00,000 rows) banata hai. Hamare 6 orders par fark dikhta hi nahi. Dobara chalao to table phir se ban jaati hai.
+
+### MongoDB se
+
+| MongoDB | PostgreSQL |
+| --- | --- |
+| `db.orders.createIndex({ customerId: 1 })` | `CREATE INDEX big_orders_customer_id_idx ON big_orders (customer_id);` |
+| `.explain("executionStats")` | `EXPLAIN ANALYZE SELECT ...` |
+| `COLLSCAN` (har document padha) | `Seq Scan` (har row padhi) |
+| `IXSCAN` (index use hua) | `Index Scan` / `Bitmap Index Scan` |
+| `_id` ka index apne aap | primary key ka index apne aap |
+
+### Example 1: bina index (Seq Scan)
+
+```sql
+EXPLAIN ANALYZE SELECT * FROM big_orders WHERE customer_id = 777;
+```
+```
+ Seq Scan on big_orders  (actual time=0.051..59.252 rows=10)
+   Filter: (customer_id = 777)
+   Rows Removed by Filter: 199990
+ Execution Time: 59.282 ms
+```
+Kya padhna hai:
+- **`Seq Scan`** = har row padhi.
+- **`Rows Removed by Filter: 199990`** vs **`rows=10`** = 2 lakh padhi, 10 kaam ki. Yahi "bekaar mehnat" ka sabse saaf nishaan hai.
+- `Execution Time` = kitna time laga.
+
+### Example 2: index banao, wahi query
+
+```sql
+CREATE INDEX big_orders_customer_id_idx ON big_orders (customer_id);
+EXPLAIN ANALYZE SELECT * FROM big_orders WHERE customer_id = 777;
+```
+```
+ Bitmap Heap Scan on big_orders  (actual time=0.030..0.037 rows=10)
+   ->  Bitmap Index Scan on big_orders_customer_id_idx
+         Index Cond: (customer_id = 777)
+ Execution Time: 0.055 ms
+```
+Plan me **index ka naam** = index use hua. "Rows Removed" gayab. **59 ms → 0.055 ms (~1000x).**
+
+### Example 3: meri haath ki query (amount_cents)
+
+```sql
+CREATE INDEX big_orders_amount_idx ON big_orders (amount_cents);
+EXPLAIN ANALYZE SELECT * FROM big_orders WHERE amount_cents = 5000;
+```
+```
+ Pehle:  Seq Scan ... Rows Removed by Filter: 199998 ... Execution Time: 10.853 ms
+ Baad:   Bitmap Index Scan on big_orders_amount_idx ... Execution Time: 0.073 ms   (~150x)
+```
+
+### Example 4: PK ka index khud banta hai, FK ka nahi
+
+```
+sql_practice=> \d orders
+Indexes:
+    "orders_pkey" PRIMARY KEY, btree (id)              ← khud bana
+Foreign-key constraints:
+    "orders_customer_id_fkey" FOREIGN KEY (customer_id) ...   ← iska index NAHI
+```
+JOIN `customer_id` par hota hai, isliye FK column par index khud banao.
+
+### Example 5: index ki keemat
+
+```sql
+SELECT pg_size_pretty(pg_relation_size('big_orders'))                 AS table_size,
+       pg_size_pretty(pg_relation_size('big_orders_customer_id_idx')) AS index_size;
+```
+```
+ table_size | index_size
+------------+------------
+ 11 MB      | 1856 kB
+```
+Jagah leta hai, aur har `INSERT/UPDATE/DELETE` par index bhi update hota hai (likhna slow).
+
+### ⭐ Important
+
+- **Slow query ka pehla kadam: `EXPLAIN ANALYZE`.** Andaza mat lagao, plan padho.
+- Plan me dekho: **`Seq Scan`** + **`Rows Removed by Filter`** bahut bada aur **`rows=`** chhota → index chahiye. Sirf time se pata nahi chalta (10 ms chhoti table par theek ho sakta hai).
+- Index ka naam plan me dikhe (`Index Scan` / `Bitmap Index Scan on ..._idx`) = index use hua.
+- **Index kahan:** jo column `WHERE`, `JOIN ... ON` ya `ORDER BY` me baar baar aata hai. **Foreign key columns par hamesha** (PostgreSQL khud nahi banata).
+- **Har column par index mat lagao:** jagah leta hai aur har write slow karta hai.
+- ⚠️ **`EXPLAIN ANALYZE` query sach me chalata hai.** `EXPLAIN ANALYZE DELETE ...` = rows sach me delete. Sirf plan: `EXPLAIN` (bina ANALYZE), ya `BEGIN; ... ROLLBACK;` ke andar.
+- Mongo me bhi bilkul yahi: `COLLSCAN` bura, `IXSCAN` achha.
+
+**Mera result:** check 1 sahi (jagah + insert slow). Check 2 aadha: `Seq Scan` sahi, doosri line `Execution Time` boli; sahi line `Rows Removed by Filter: 199998` (2 lakh padhi, 2 kaam ki); fix (index) sahi. Haath ka kaam pehli baar me sahi: index bana, `Bitmap Index Scan`, 10.8 ms → 0.073 ms. Is baar andaza likha ("fast ho jaegi"), achhi aadat; aur pakka likhna ho to "Index Scan, 1 ms se kam".
+
+---
+
 ## Jaldi revision (ek nazar me)
 
 ```sql
@@ -529,6 +626,9 @@ SELECT c.name, o.id FROM customers c JOIN orders o ON o.customer_id = c.id;
 SELECT c.name, COUNT(o.id) FROM customers c LEFT JOIN orders o ON o.customer_id = c.id
 GROUP BY c.id, c.name HAVING COUNT(o.id) > 1;
 SELECT p.name, SUM(oi.quantity) FROM ... GROUP BY p.id, p.name;
+-- slow query? plan padho
+EXPLAIN ANALYZE SELECT * FROM big_orders WHERE customer_id = 777;   -- Seq Scan = har row padhi
+CREATE INDEX big_orders_customer_id_idx ON big_orders (customer_id); -- ab Index Scan
 ```
 
 | Error | Matlab |
