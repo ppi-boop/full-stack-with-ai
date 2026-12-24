@@ -321,6 +321,164 @@ WHERE o.id IS NULL  →  Joshi Mart   ✅
 
 ---
 
+## Topic 4: GROUP BY aur totals (2026-12-24)
+
+### Pehle samjho
+
+6 bill pade hain, seth poochta hai "har grahak ke kitne bill?". Aap (1) har grahak ka alag **dher** banaoge, (2) har dher **ginoge**. Yahi GROUP BY hai: dher banao, phir har dher par COUNT / SUM lagao. Har dher ki **ek row** banti hai.
+
+### MongoDB se
+
+| MongoDB | PostgreSQL |
+| --- | --- |
+| `countDocuments()` | `SELECT COUNT(*) FROM orders` |
+| `{ $group: { _id: "$customerId", orders: { $sum: 1 } } }` | `GROUP BY customer_id` + `COUNT(*)` |
+| `$sum: "$quantity"` | `SUM(quantity)` |
+| `$match` **pehle** `$group` se | `WHERE` |
+| `$match` **baad** `$group` ke | `HAVING` |
+
+### Example 1: poori table ki ginti
+
+```sql
+SELECT COUNT(*) AS total_orders FROM orders;
+```
+```
+ total_orders
+--------------
+            6
+```
+
+### Example 2: har customer ke kitne orders
+
+```sql
+SELECT customer_id, COUNT(*) AS orders
+FROM orders
+GROUP BY customer_id
+ORDER BY customer_id;
+```
+```
+ customer_id | orders
+-------------+--------
+           1 |      3
+           2 |      2
+           3 |      1
+```
+6 rows sikud ke 3 ho gayi: har dher ki ek row.
+
+### Example 3: naam ke saath (JOIN + GROUP BY)
+
+```sql
+SELECT c.name, COUNT(*) AS orders
+FROM customers c
+JOIN orders o ON o.customer_id = c.id
+GROUP BY c.id, c.name
+ORDER BY orders DESC;
+```
+```
+      name      | orders
+----------------+--------
+ Sharma Traders |      3
+ Patel Stores   |      2
+ Mehta General  |      1
+```
+`GROUP BY c.id, c.name`: sirf naam se nahi, kyunki do customers ka naam same ho sakta hai.
+
+### Example 4: SUM, category ki kamai (quantity x price)
+
+```sql
+SELECT p.category, SUM(oi.quantity * oi.unit_price_cents) AS total_cents
+FROM order_items oi
+JOIN products p ON p.id = oi.product_id
+GROUP BY p.category;
+```
+```
+  category  | total_cents
+------------+-------------
+ stationery |       55300     (₹553)
+ grocery    |      106200     (₹1062)
+```
+`SUM`, `AVG`, `MIN`, `MAX`, `COUNT`: sab har dher par chalte hain.
+
+### Example 5: HAVING, dher banne ke baad filter
+
+```sql
+SELECT c.name, COUNT(*) AS orders
+FROM customers c
+JOIN orders o ON o.customer_id = c.id
+GROUP BY c.id, c.name
+HAVING COUNT(*) > 1;
+```
+```
+      name      | orders
+----------------+--------
+ Patel Stores   |      2
+ Sharma Traders |      3
+```
+
+### Example 6: `COUNT(*)` vs `COUNT(o.id)` (LEFT JOIN me fark)
+
+```sql
+SELECT c.name, COUNT(*) AS count_star, COUNT(o.id) AS count_o_id
+FROM customers c
+LEFT JOIN orders o ON o.customer_id = c.id
+GROUP BY c.id, c.name;
+```
+```
+      name      | count_star | count_o_id
+----------------+------------+------------
+ Sharma Traders |          3 |          3
+ Patel Stores   |          2 |          2
+ Mehta General  |          1 |          1
+ Joshi Mart     |          1 |          0   ← COUNT(*) galat, COUNT(o.id) sahi
+```
+Joshi Mart ki ek row hai (LEFT JOIN ne rakhi), par `o.id` NULL hai. `COUNT(*)` row ginta hai = 1. `COUNT(o.id)` NULL ko nahi ginta = 0.
+
+### Example 7: `COUNT` vs `SUM` (meri galti)
+
+Sugar ki rows: order 3 me 3, order 5 me 10, order 6 me 2.
+- `COUNT(oi.quantity)` = **3** (kitni rows / kitne orders me aaya)
+- `SUM(oi.quantity)` = **15** (asal me kitna bika)
+
+Meri haath ki query (sahi wali):
+```sql
+SELECT p.name, SUM(oi.quantity) AS total_sell
+FROM products p
+JOIN order_items oi ON oi.product_id = p.id
+GROUP BY p.id, p.name
+ORDER BY total_sell DESC;
+```
+```
+   name   | total_sell
+----------+------------
+ Sugar    |         15
+ Pen      |         14
+ Notebook |          7
+ Tea      |          3
+```
+Stapler nahi aaya: wo kabhi bika nahi, aur INNER JOIN sirf match wali rows rakhta hai. Use 0 ke saath dikhana ho to `LEFT JOIN` + `COALESCE(SUM(oi.quantity), 0)`.
+
+### Example 8: aam error
+
+```sql
+SELECT customer_id, created_at, COUNT(*) FROM orders GROUP BY customer_id;
+-- ERROR:  column "orders.created_at" must appear in the GROUP BY clause or be used in an aggregate function
+```
+Sharma ke dher me 3 alag dates hain; ek row me kaunsi dikhaye? Database guess nahi karta.
+
+### ⭐ Important
+
+- **Order:** `SELECT → FROM → JOIN → WHERE → GROUP BY → HAVING → ORDER BY → LIMIT`
+- **SELECT me sirf do tarah ke column:** jo `GROUP BY` me hain, ya jo `COUNT/SUM/...` ke andar hain.
+- **`WHERE`** dher banne se pehle rows chhaanta hai; **`HAVING`** dher banne ke baad dher chhaanta hai. `WHERE COUNT(*) > 1` error hai, kyunki tab tak ginti hui hi nahi.
+- **Ginti = `COUNT`, jod = `SUM`.** "Kitne orders" → COUNT. "Kitna bika / kitne paise" → SUM.
+- **`COUNT(*)`** = rows. **`COUNT(column)`** = jin rows me wo column NULL nahi. LEFT JOIN ke saath hamesha `COUNT(right_table.id)`.
+- Group naam se nahi, **id se** (`GROUP BY c.id, c.name`).
+- INNER JOIN + GROUP BY me jinka match nahi, wo list me aate hi nahi (Stapler, Joshi Mart).
+
+**Mera result:** check 1 sahi (WHERE group se pehle chalta hai). Check 2 galat: number nahi bataya (sahi: 0, kyunki `COUNT(o.id)` NULL nahi ginta). Haath ki query pehli baar `COUNT` se likhi (galat: rows gini), dobara `SUM` se sahi. Andaza (expected output) dono baar nahi likha.
+
+---
+
 ## Jaldi revision (ek nazar me)
 
 ```sql
@@ -339,6 +497,10 @@ SELECT c.name, o.id FROM customers c JOIN orders o ON o.customer_id = c.id;
 ... FROM customers c LEFT JOIN orders o ON o.customer_id = c.id;
 -- jinka match nahi
 ... LEFT JOIN ... WHERE o.id IS NULL;
+-- dher banao, gino / jodo
+SELECT c.name, COUNT(o.id) FROM customers c LEFT JOIN orders o ON o.customer_id = c.id
+GROUP BY c.id, c.name HAVING COUNT(o.id) > 1;
+SELECT p.name, SUM(oi.quantity) FROM ... GROUP BY p.id, p.name;
 ```
 
 | Error | Matlab |
@@ -348,3 +510,4 @@ SELECT c.name, o.id FROM customers c JOIN orders o ON o.customer_id = c.id;
 | `syntax error at or near "WHERE"` | clauses ka order galat |
 | `column "phone" ... does not exist` | column table me hai hi nahi |
 | `violates foreign key constraint` | doosri table abhi bhi is row ko point kar rahi hai |
+| `must appear in the GROUP BY clause` | SELECT me aisa column jo na group me hai, na COUNT/SUM me |
