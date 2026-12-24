@@ -23,3 +23,22 @@ Restarted from the beginning on 2026-12-23 at the user's request. Practice datab
 
 Result: both checks right (the second with a correct "kyunki"). Hand-written query right on the first try
 (grocery products, cheapest first). Tip given: also write the expected output, not only what the query does.
+
+## Topic 2: changing data (2026-12-23)
+
+| MongoDB | PostgreSQL |
+| --- | --- |
+| `insertOne({ name, city })` | `INSERT INTO customers (name, city) VALUES (...) RETURNING id;` |
+| `updateOne(filter, { $set })` | `UPDATE customers SET city = '...' WHERE id = 5;` |
+| `deleteOne(filter)` | `DELETE FROM customers WHERE id = 5;` |
+| `updateMany({})` | `UPDATE` with no `WHERE`: every row changes, no warning |
+
+- Run the same `WHERE` as a `SELECT` first, then `UPDATE` or `DELETE`.
+- Target rows by `id`, not by name: two customers can share a name (the user's four "Desai Mart" rows showed `UPDATE 4`).
+- A foreign key refuses to delete a customer or product that orders still point to. MongoDB does not stop this.
+- One statement is all or nothing: `DELETE ... WHERE category = 'stationery'` failed on Pen and so deleted 0 rows, Stapler included.
+- `BEGIN ... ROLLBACK` undoes a mistake made inside the transaction.
+- Unquoted names are folded to lowercase, so `PRODUCTS` is the table `products`.
+
+Result: check 1 half (error and reason right, did not say 0 rows), check 2 right. Hand queries right; skipped the
+`SELECT` before the `UPDATE`.
