@@ -457,6 +457,33 @@ ORDER BY total_sell DESC;
 ```
 Stapler nahi aaya: wo kabhi bika nahi, aur INNER JOIN sirf match wali rows rakhta hai. Use 0 ke saath dikhana ho to `LEFT JOIN` + `COALESCE(SUM(oi.quantity), 0)`.
 
+### Example 7b: `COALESCE`, NULL ki jagah 0 (JavaScript ka `??`)
+
+`COALESCE(a, b)` = pehli value jo NULL nahi hai. JS me `a ?? b` jaisa.
+
+```sql
+SELECT COALESCE(NULL, 0) AS a, COALESCE(15, 0) AS b, COALESCE(NULL, NULL, 'teesra') AS c;
+```
+```
+ a | b  |   c
+---+----+--------
+ 0 | 15 | teesra
+```
+
+Stapler ko bhi dikhana hai (LEFT JOIN). Kabhi bika nahi, to `SUM` ko jodne ke liye kuch mila hi nahi, isliye NULL:
+
+```sql
+SELECT p.name, COALESCE(SUM(oi.quantity), 0) AS total_sell
+FROM products p
+LEFT JOIN order_items oi ON oi.product_id = p.id
+GROUP BY p.id, p.name;
+```
+```
+ bina COALESCE        COALESCE ke saath
+ Stapler  |           Stapler  |  0
+```
+App ki screen par khaali jagah ki jagah "0" dikhta hai, aur JS me `null + 5` jaisi gadbad nahi hoti.
+
 ### Example 8: aam error
 
 ```sql
@@ -474,6 +501,7 @@ Sharma ke dher me 3 alag dates hain; ek row me kaunsi dikhaye? Database guess na
 - **`COUNT(*)`** = rows. **`COUNT(column)`** = jin rows me wo column NULL nahi. LEFT JOIN ke saath hamesha `COUNT(right_table.id)`.
 - Group naam se nahi, **id se** (`GROUP BY c.id, c.name`).
 - INNER JOIN + GROUP BY me jinka match nahi, wo list me aate hi nahi (Stapler, Joshi Mart).
+- Sab dikhane ho to LEFT JOIN. Tab `SUM` khaali dher par NULL deta hai; `COALESCE(SUM(...), 0)` use 0 banata hai. (`COUNT` khaali dher par khud 0 deta hai.)
 
 **Mera result:** check 1 sahi (WHERE group se pehle chalta hai). Check 2 galat: number nahi bataya (sahi: 0, kyunki `COUNT(o.id)` NULL nahi ginta). Haath ki query pehli baar `COUNT` se likhi (galat: rows gini), dobara `SUM` se sahi. Andaza (expected output) dono baar nahi likha.
 
