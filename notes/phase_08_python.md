@@ -270,3 +270,98 @@ Meri galtiyan (pehli try):
 - `items.sort()` list ko badalta hai aur `None` deta hai; nayi list chahiye to `sorted(items)`.
 
 **Mera result:** check 1 sahi (kab `[]` use karna hai ye nahi bola), check 2 sahi. Haath ka kaam: pehli baar bina chalaye bheja (line 1 me `order_items["qty"]`, line 3 me comprehension ke andar `+=`); dobara chala ke teeno sahi: `['Sugar', 'Pen']`, `[12900, 13500, 12000]`, `38400`. Andaza nahi likha.
+
+## Topic 4: functions (2026-12-25)
+
+Practice file: `practice/python/04_functions.py`.
+
+| JavaScript | Python |
+| --- | --- |
+| `function f(a, b = 1) {}` | `def f(a, b=1):` |
+| `return` bhool gaye = `undefined` | `return` bhool gaye = `None` |
+| argument kam bheja = `undefined` | argument kam bheja = `TypeError: f() missing 1 required positional argument` |
+| `f({ stock: 20 })` (options object) | `f(stock=20)` (keyword argument) |
+| `(...nums) =>` | `def f(*nums):` |
+| `p => p / 100` | `lambda p: p / 100` |
+
+### Examples (real output)
+
+```python
+def line_total(qty, price_paise):
+    return qty * price_paise
+line_total(3, 4500)                  # 13500
+
+def line_total_bug(qty, price_paise):
+    qty * price_paise                # return nahi
+line_total_bug(3, 4500)              # None
+```
+
+Default aur keyword arguments:
+```python
+def rupees(paise, symbol="₹"):
+    return f"{symbol}{paise / 100}"
+rupees(13500)                        # '₹135.0'
+rupees(13500, "Rs ")                 # 'Rs 135.0'
+
+def make_product(name, price_paise, category="general", stock=0):
+    return {"name": name, "price_paise": price_paise, "category": category, "stock": stock}
+make_product("Tea", 12900, stock=20)
+# {'name': 'Tea', 'price_paise': 12900, 'category': 'general', 'stock': 20}
+make_product(price_paise=1200, name="Pen", category="stationery")   # naam se bhejo to order matter nahi
+```
+
+Function ka jawab doosre function ko:
+```python
+def order_total(items):
+    return sum(item["qty"] * item["price_paise"] for item in items)
+rupees(order_total(order_items))     # '₹264.0'  (Tea 1 + Sugar 3)
+```
+
+`*args` aur `lambda`:
+```python
+def add_all(*nums):
+    return sum(nums)
+add_all(1200, 5500, 4500)                                   # 11200
+sorted(order_items, key=lambda item: item["price_paise"])   # sasta pehle
+```
+
+⚠️ Default me list (interview trap):
+```python
+def add_to_cart_bug(item, cart=[]):
+    cart.append(item)
+    return cart
+print(add_to_cart_bug("A"))   # ['A']
+print(add_to_cart_bug("B"))   # ['A', 'B']   ← wahi purani list!
+
+def add_to_cart(item, cart=None):
+    if cart is None:
+        cart = []             # har call me nayi
+    cart.append(item)
+    return cart               # ['A'], ['B']
+```
+Default value **ek hi baar** banti hai (function define hote waqt). JS me har call par nayi banti hai.
+
+Meri haath ki exercise (sahi version):
+```python
+def final_price(price_paise, qty, discount_percent=0):
+    total = price_paise * qty
+    return total - total * discount_percent / 100
+
+final_price(4500, 3)                         # 13500.0
+final_price(4500, 3, discount_percent=10)    # 12150.0
+final_price(12900, 1, 50)                    # 6450.0
+```
+Pehli try me sirf discount ki rakam return ki (`0.0`, `1350.0`, `6450.0`). **50% wala test galat function par bhi sahi aaya** (discount = bacha hua daam). Sirf wahi test karte to bug chhup jaata.
+
+### ⭐ Important
+
+- `def name(...):`, andar 4 space, `return` zaroor (warna `None`).
+- Argument kam bheja = `TypeError` (JS chupchaap `undefined` deta).
+- Keyword arguments (`stock=20`): naam se bhejo, order nahi chahiye, defaults chhod sakte ho. FastAPI me har jagah.
+- **Default me kabhi `[]` ya `{}` mat do**: `=None` do, andar `if x is None: x = []`.
+- `lambda` sirf chhote kaam ke liye, zyada tar `sorted(..., key=lambda x: ...)`.
+- Variable ka naam kaam batana chahiye (`discount`, `total`, `final`), `per` jaisa nahi.
+- `/` float deta hai (`13500.0`). Paise integer chahiye to `round(...)`.
+- **Alag alag values se test karo**: kuch values (jaise 50%) galat code par bhi sahi jawab deti hain.
+
+**Mera result:** check 1 sahi "kyunki" ke saath, check 2 sahi par "kyunki" nahi. Haath ka kaam: pehli try me discount ki rakam return ki aur bina chalaye bheja; dobara chala ke teeno sahi (13500.0, 12150.0, 6450.0). Andaza nahi likha.
