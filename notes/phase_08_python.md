@@ -185,3 +185,88 @@ total 5000  (₹50):  free delivery  ❌  (sahi: delivery ₹40)
 - Python prompt: loop ke baad **khaali Enter**, `>>>` aane par agli line. Warna `SyntaxError`.
 
 **Mera result:** check 1 aur 2 sahi, dono "kyunki" ke saath. Haath ka kaam 4 try me: pehli baar bina chalaye (`+ =`, `total = 0` nahi, number/₹ nahi, condition ulti); prompt ka khaali-Enter rule sikha; aakhir me if/else ke message badal ke output sahi kiya, par 2000 (₹20) vs 20000 (₹200) wali unit galti nahi pakdi.
+
+## Topic 3: list aur dict (2026-12-25)
+
+Practice file: `practice/python/03_lists_dicts.py`. **list = JS array, dict = JS object.**
+
+| JavaScript | Python |
+| --- | --- |
+| `arr.push(x)` | `items.append(x)` |
+| `arr.length` | `len(items)` |
+| `arr.at(-1)` | `items[-1]` |
+| `arr.slice(1, 3)` | `items[1:3]` |
+| `arr.includes(x)` | `x in items` |
+| `obj.name` | `d["name"]` (dot nahi chalta) |
+| `obj.x ?? 0` | `d.get("x", 0)` |
+| `Object.entries(obj)` | `d.items()` |
+| `arr.map(f)` | `[f(x) for x in items]` |
+| `arr.filter(f)` | `[x for x in items if f(x)]` |
+| `reduce` / `Math.max(...)` | `sum(items)`, `max(items)`, `min(items)` |
+
+### Examples (real output)
+
+```python
+products = ["Pen", "Notebook", "Tea"]
+products.append("Sugar")      # ['Pen', 'Notebook', 'Tea', 'Sugar'], len 4
+products[0], products[-1]     # 'Pen', 'Sugar'
+"Tea" in products             # True
+```
+
+Slicing (stop shamil nahi):
+```python
+products[1:3]    # ['Notebook', 'Tea']
+products[:2]     # ['Pen', 'Notebook']
+products[-2:]    # ['Tea', 'Sugar']
+nums = [10, 20, 30, 40, 50]
+nums[:2]         # [10, 20]
+nums[-3:]        # [30, 40, 50]
+```
+
+dict:
+```python
+product = {"name": "Tea", "category": "grocery", "price_paise": 12900}
+product["name"]               # 'Tea'
+product["stock"] = 20         # naya key
+product.name                  # AttributeError: 'dict' object has no attribute 'name'
+product["discount"]           # KeyError: 'discount'   (JS: undefined)
+product.get("discount")       # None
+product.get("discount", 0)    # 0
+for key, value in product.items():
+    print(f"{key} = {value}")
+```
+
+List of dicts (SQL rows / Mongo documents / JSON):
+```python
+order_items = [
+    {"name": "Tea",   "qty": 1,  "price_paise": 12900},
+    {"name": "Sugar", "qty": 3,  "price_paise": 4500},
+    {"name": "Pen",   "qty": 10, "price_paise": 1200},
+]
+```
+
+Comprehension (meri haath ki exercise, sahi version):
+```python
+[oi["name"] for oi in order_items if oi["qty"] >= 3]            # ['Sugar', 'Pen']
+[oi["qty"] * oi["price_paise"] for oi in order_items]            # [12900, 13500, 12000]
+sum([oi["qty"] * oi["price_paise"] for oi in order_items])       # 38400
+```
+
+Meri galtiyan (pehli try):
+```python
+[oi["name"] for oi in order_items if order_items["qty"] >= 3]
+# TypeError: list indices must be integers or slices, not str   ← poori list se "qty" maanga; ek item (oi) se maango
+[total += oi["qty"] * oi["price_paise"] for oi in order_items]
+# SyntaxError   ← comprehension sirf list banata hai; total ke liye sum([...])
+```
+
+### ⭐ Important
+
+- dict me `d["key"]`, dot nahi. Keys par quotes.
+- Missing key: `d["x"]` = **KeyError** (JS `undefined` deta). Key ho bhi sakti hai, nahi bhi → `d.get("x", default)`. Key honi hi chahiye → `d["x"]` (gadbad turant pakdi jaati hai).
+- Slicing aur `range`: stop shamil nahi. `-1` = aakhri.
+- Comprehension padho: "**ye do**, **har x ke liye** jo **list** me hai, **agar** shart". Condition me loop wala ek item (`oi`) use karo, poori list nahi.
+- Comprehension ke andar `+=` jaisa kaam nahi; jodna ho to `sum([...])`.
+- `items.sort()` list ko badalta hai aur `None` deta hai; nayi list chahiye to `sorted(items)`.
+
+**Mera result:** check 1 sahi (kab `[]` use karna hai ye nahi bola), check 2 sahi. Haath ka kaam: pehli baar bina chalaye bheja (line 1 me `order_items["qty"]`, line 3 me comprehension ke andar `+=`); dobara chala ke teeno sahi: `['Sugar', 'Pen']`, `[12900, 13500, 12000]`, `38400`. Andaza nahi likha.
