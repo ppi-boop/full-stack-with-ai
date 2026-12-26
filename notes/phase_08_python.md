@@ -365,3 +365,98 @@ Pehli try me sirf discount ki rakam return ki (`0.0`, `1350.0`, `6450.0`). **50%
 - **Alag alag values se test karo**: kuch values (jaise 50%) galat code par bhi sahi jawab deti hain.
 
 **Mera result:** check 1 sahi "kyunki" ke saath, check 2 sahi par "kyunki" nahi. Haath ka kaam: pehli try me discount ki rakam return ki aur bina chalaye bheja; dobara chala ke teeno sahi (13500.0, 12150.0, 6450.0). Andaza nahi likha.
+
+## Topic 5: mutability, references aur copying (2026-12-25 / 26)
+
+Practice file: `practice/python/05_copying.py`. JS (Phase 1, primitive vs reference) jaisa hi.
+
+**Misaal:** parchi par ghar ka pata. `b = a` = parchi ki photocopy, ghar ek hi. List / dict = ghar. Number / string = aisa rishta nahi.
+
+| JavaScript | Python |
+| --- | --- |
+| `const b = a` (wahi array) | `b = a` (wahi list) |
+| `[...a]` shallow copy | `a.copy()` / `a[:]` / `list(a)` |
+| `{...obj}` | `d.copy()` / `{**d}` |
+| `structuredClone(a)` | `copy.deepcopy(a)` |
+| `===` objects par | `is` |
+
+### Examples (real output)
+
+```python
+x = 5; y = x; y += 1          # x = 5, y = 6   (number: koi dikkat nahi)
+
+a = ["Pen", "Tea"]
+b = a
+b.append("Sugar")
+a                             # ['Pen', 'Tea', 'Sugar']   ← a bhi badla
+a is b                        # True
+
+prices = [100, 200]
+backup = prices
+prices.append(300)
+backup                        # [100, 200, 300]
+```
+
+Function asli list badal deta hai:
+```python
+def add_free_gift(cart):
+    cart.append("Free Pen")
+my_cart = ["Tea"]
+add_free_gift(my_cart)
+my_cart                       # ['Tea', 'Free Pen']
+```
+
+Shallow vs deep:
+```python
+a = ["Pen", "Tea"]
+c = a.copy(); c.append("Sugar")
+a                             # ['Pen', 'Tea']   ✅ (andar sirf strings)
+
+cart = [{"name": "Tea", "qty": 1}, {"name": "Sugar", "qty": 3}]
+shallow = cart.copy()
+shallow[0]["qty"] = 99
+cart[0]                       # {'name': 'Tea', 'qty': 99}   ❌ andar ke dict share
+
+import copy
+deep = copy.deepcopy(cart)
+deep[0]["qty"] = 99
+cart[0]                       # {'name': 'Tea', 'qty': 1}    ✅
+```
+
+`==` vs `is`:
+```python
+[1, 2] == [1, 2]              # True   (value same)
+[1, 2] is [1, 2]              # False  (do alag list)
+```
+
+Meri haath ki exercise (sahi version):
+```python
+import copy
+
+def apply_discount(cart):
+    new_cart = copy.deepcopy(cart)          # 1. function ke ANDAR copy
+    for item in new_cart:                   # 2. loop COPY par
+        item["price_paise"] = item["price_paise"] - item["price_paise"] * 10 / 100
+    return new_cart                         # 3. copy wapas
+
+cart = [{"name": "Tea", "price_paise": 12900}, {"name": "Sugar", "price_paise": 4500}]
+new_cart = apply_discount(cart)
+cart        # [{'name': 'Tea', 'price_paise': 12900}, {'name': 'Sugar', 'price_paise': 4500}]   bacha raha
+new_cart    # [{'name': 'Tea', 'price_paise': 11610.0}, {'name': 'Sugar', 'price_paise': 4050.0}]
+```
+
+Meri galtiyan:
+1. Pehli try: `cart[ind]["price_paise"] = ...` seedha asli cart par, `return` nahi → asli cart badla, `new_cart = None`.
+2. Dusri try: deepcopy function ke **bahar** banayi, loop phir bhi asli `cart` par → ulta hua (copy me purane daam, asli me discount).
+3. Teesri try: function sahi, par `cart` dobara nahi banaya → pehle se badla hua cart (11610) mila, output 10449. Saboot ki function sahi hai: `cart` function ke baad bhi wahi raha, aur `new_cart2 == new_cart`.
+
+### ⭐ Important
+
+- `b = a` list / dict ki copy **nahi** banata; dono ek hi cheez.
+- Function ko list ka **pata** milta hai; `append` / `item[...] = ...` asli list badalta hai.
+- Asli data bachana ho to **function ke andar** pehle copy, phir badlo, phir `return`.
+- `.copy()` = sirf bahar ki list nayi (andar number / string ho to kaafi). Andar dict / list ho aur badalne hain → `copy.deepcopy()`.
+- `==` value, `is` same cheez. `is` sirf `None` ke saath.
+- **Andaza aur output alag = ruko, kaaran dhoondo** (yahan: purana data). Prompt me data reset = line dobara chalao.
+
+**Mera result:** check 1 sahi "kyunki" ke saath; check 2 lagbhag sahi ("kab" saaf nahi). **Pehli baar andaza likha**, sahi tha. Haath ka kaam teesri try me sahi; pehli do me asli cart badla (bina chalaye bheja, colon chhoota, `return` nahi; phir copy bahar banayi).
